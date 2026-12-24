@@ -98,3 +98,6 @@ isn't its own. The token is only in `cc_gh` on the phone: never in a backup, a f
 ## Storage keys
 `cc_data` (backed up) · `cc_ui` (half-written text, picked scene) · `cc_plan`, `cc_plan_at` (last good plan) ·
 `cc_gh`, `cc_gh_hash`, `cc_gh_at` · `cc_theme` · `cc_data_unread` (a copy set aside if `cc_data` can't be read).
+
+## Frame (v2, 24 Dec 2026)
+The shared App Kit frame (`~/app-kit/DESIGN.md`, Layout shell): icon-and-word tab bar, scrolling header with the app name on the first tab and the tab name elsewhere, More page in the shared order and words, a Theme switch.

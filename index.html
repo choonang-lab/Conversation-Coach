@@ -169,7 +169,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
 .ak-seg.on.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
 /* MinuteChips */
 .ak-chips{display:flex;gap:var(--space-2);flex-wrap:wrap}
-.ak-chip{min-height:38px;padding:8px 14px;border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:var(--chip);font-weight:600;font-size:14px;cursor:pointer}
+.ak-chip{min-height:var(--tap-min);padding:8px 14px;border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:var(--chip);font-weight:600;font-size:14px;cursor:pointer}
 .ak-chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
 /* CheckRow */
 .ak-check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
@@ -196,7 +196,7 @@ html,body{margin:0;background:var(--bg)}
 body{min-height:100vh}
 #main{max-width:var(--content-max);margin:0 auto;padding:calc(env(safe-area-inset-top) + var(--space-4)) var(--space-4) calc(env(safe-area-inset-bottom) + 96px)}
 .stack{display:flex;flex-direction:column;gap:var(--space-3)}
-.stack > .ak-header{margin-bottom:calc(var(--space-6) - var(--space-3))}
+.stack > .ak-header{margin-bottom:var(--space-1)}
 .gap-top{margin-top:var(--space-3)}
 .small{font-size:14px;color:var(--ink-2)}
 .cap{font-size:13px;color:var(--muted)}
@@ -252,6 +252,8 @@ label.ak-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 label.ak-btn:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 #tabbar{position:fixed;left:0;right:0;bottom:0;padding-bottom:calc(6px + env(safe-area-inset-bottom));z-index:5}
 #tabbar .in{display:flex;max-width:var(--content-max);margin:0 auto;width:100%}
+#tabbar .ak-tab{min-width:0;padding:5px 0 4px;font-size:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#tabbar svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #toast{position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));text-align:center;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;z-index:30}
 #toast.show{opacity:1;transform:none}
 @media (prefers-reduced-motion: reduce){#toast{transition:none}}
@@ -266,7 +268,7 @@ label.ak-btn:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 /* Conversation Coach. Practice happens by voice in the Claude app; this app hands over the prompt,
    keeps the result, and shows what changed. PUBLIC CODE: generic text only, never a name, a result
    or a personal habit. Those live in the private data repo (results.json, plan.json). See CLAUDE.md. */
-const BUILD = 'v1';
+const BUILD = 'v2';
 const W = window;
 const KEY = 'cc_data', UIK = 'cc_ui', PLANK = 'cc_plan', PLANAT = 'cc_plan_at', THEME = 'cc_theme';
 const GHK = 'cc_gh', GHH = 'cc_gh_hash', GHAT = 'cc_gh_at';
@@ -576,7 +578,10 @@ function copyNow(text) {
 
 /* ---------- screens ---------- */
 let tab = 'practise', MSG = null, armed = null, byHand = '';
-const TABS = [['practise', 'Practise'], ['progress', 'Progress'], ['more', 'More']];
+const svg = (p) => `<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`;
+const TABS = [['practise', 'Practise', svg('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>')],
+  ['progress', 'Progress', svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')],
+  ['more', 'More', svg('<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>')]];
 const header = (eye, t) => `<header class="ak-header"><div class="ak-eyebrow">${esc(eye)}</div><h1 class="ak-title">${esc(t)}</h1></header>`;
 const card = (h, s, body) => `<section class="ak-card"><h2 class="ak-card-h" style="margin:0">${h}</h2>${s ? `<div class="ak-card-s">${s}</div>` : ''}${body}</section>`;
 const area = (id, label, v, ph, cls) => `<label class="fld"><span>${label}</span><textarea id="${id}" data-ui="${id}" rows="2" class="${cls || ''}" placeholder="${esc(ph || '')}">${esc(v || '')}</textarea></label>`;
@@ -586,7 +591,7 @@ const picked = (r) => r.picked + ' of ' + r.offered;
 
 function viewPractise() {
   const P = plan(), ix = sceneIx(P), wk = inWeek(results()).length, tk = inWeek(talks()).length, on = justStarted(), last = results().find((r) => r.use), e = P.example;
-  return '<div class="stack">' + header(nice(todayStr()) + ' · Level ' + P.level + ' of 5', 'Practise') +
+  return '<div class="stack">' + header(nice(todayStr()) + ' · Level ' + P.level + ' of 5', 'Conversation') +
     card(esc(P.skill), 'This week’s skill',
       (P.lesson ? `<div class="lesson">${esc(P.lesson)}</div>` : '') +
       (e ? `<div class="eg">${e.they ? `<div><b>${e.said ? 'They said' : 'They say'}</b>${esc(e.they)}</div>` : ''}${e.said ? `<div><b>You asked</b>${esc(e.said)}</div>` : ''}${e.better ? `<div><b>${e.said ? 'Better' : 'You ask'}</b>${esc(e.better)}</div>` : ''}</div>` : '')) +
@@ -641,14 +646,14 @@ function planLine() {
 function viewMore() {
   const g = ghCfg(), th = readKey(THEME) || 'auto', un = readKey(KEY + '_unread');
   const inp = (id, l, v, ph, x) => `<label class="fld"><span>${l}</span><input id="${id}" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="${esc(ph)}" value="${esc(v || '')}" ${x || ''}></label>`;
-  return '<div class="stack">' + header('Backup and settings', 'More') +
+  return '<div class="stack">' + header('Settings and backup', 'More') +
     card('GitHub backup', 'Backs up by itself to your private repo, and brings in the weekly plan',
       `<div class="gh-st gap-top${ghBad ? ' bad' : ''}" id="ghStat" role="status">${esc(ghMsg || ghIdle())}</div>` +
       inp('gh-owner', 'GitHub account', g.owner, '') + inp('gh-repo', 'Private repo', g.repo, 'conversation-coach-data') +
       inp('gh-token', 'Token' + (g.token ? ' (saved, leave blank to keep)' : ''), '', g.token ? '••••••••' : 'github_pat_…', 'type="password"') +
       `<div class="ak-btns gap-top"><button class="ak-btn" data-act="ghsave">Save and back up</button><button class="ak-btn ghost" data-act="ghrestore">Restore from GitHub</button>${g.token ? '<button class="ak-btn ghost" data-act="ghforget">Forget token</button>' : ''}</div>` +
-      `<div class="cap gap-top">The token stays on this phone and is never in a backup.</div><div class="cap" id="planLine">${esc(planLine())}</div>`) +
-    card('Backup file', 'A second copy you keep yourself. Restoring adds what is missing here.',
+      `<div class="cap gap-top">Use a private repo only. The token stays on this phone and is never in a backup.</div><div class="cap" id="planLine">${esc(planLine())}</div>`) +
+    card('Backup file', 'A second copy you keep yourself. Restoring keeps what is here and adds what is missing.',
       (un ? '<div class="msg warn">Some saved data could not be read and was set aside. Restore from a backup, then tell Claude.</div>' : '') +
       '<div class="ak-btns gap-top"><button class="ak-btn ghost" data-act="savefile">Save backup file</button><label class="ak-btn ghost">Restore from file<input type="file" accept="application/json,.json" data-act="restorefile"></label></div>') +
     card('Theme', '', `<div class="ak-segs gap-top">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map((x) => `<button class="ak-seg${th === x[0] ? ' on' : ''}" aria-pressed="${th === x[0]}" data-act="theme" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`) +
@@ -656,7 +661,7 @@ function viewMore() {
 }
 function render() {
   $('#main').innerHTML = { practise: viewPractise, progress: viewProgress, more: viewMore }[tab]();
-  $('#tabbar .in').innerHTML = TABS.map((t) => `<button class="ak-tab${tab === t[0] ? ' on' : ''}" ${tab === t[0] ? 'aria-current="page"' : ''} data-tab="${t[0]}">${t[1]}</button>`).join('');
+  $('#tabbar .in').innerHTML = TABS.map((t) => `<button class="ak-tab${tab === t[0] ? ' on' : ''}" ${tab === t[0] ? 'aria-current="page"' : ''} data-tab="${t[0]}">${t[2]}${t[1]}</button>`).join('');
 }
 const showMsg = () => { const m = $('.msg[role=status]'); if (m) m.scrollIntoView({ block: 'nearest' }); };
 /* background changes (a merge, a new plan) wait while something is being typed */
