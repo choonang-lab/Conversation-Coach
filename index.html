@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="en" data-domain="family">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conversation Coach</title>
+<meta name="description" content="Get this week's practice prompt, save the result, see what is getting better.">
+<meta name="theme-color" content="#8E3B5E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Talk">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Archivo for screen titles only; loads without blocking, and falls back to Helvetica Neue -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@800&display=swap" media="print" onload="this.media='all'">
+<script id="theme-boot">(function(){try{var t=localStorage.getItem('cc_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<style>
+/* ---------- Personal App Kit: tokens (~/app-kit/tokens.css) ---------- */
+/* Personal App Kit — tokens. Generated from tokens.json (design system artifact).
+   Use: copy into the app's <style>, set <html data-domain="health"> (today|health|invest|music|family). */
+:root {
+  --bg: #ECEEEA;
+  --surface: #FFFFFF;
+  --surface-2: #F5F6F3;
+  --line: #DCE0DB;
+  --line-strong: #C9CFC9;
+  --ink: #15191B;
+  --ink-2: #3A4246;
+  --muted: #61696E;
+  --chip: #EFF1EC;
+  --dot: #D7DBD6;
+  --accent-today: #A8562A;
+  --accent-today-soft: #F6E6DA;
+  --accent-health: #2C6A5A;
+  --accent-health-soft: #DCEAE4;
+  --accent-invest: #284B7A;
+  --accent-invest-soft: #E3EAF4;
+  --accent-music: #6B3FA0;
+  --accent-music-soft: #F0E8F7;
+  --accent-family: #8E3B5E;
+  --accent-family-soft: #F6E4EC;
+  --accent: var(--accent-today);
+  --accent-soft: var(--accent-today-soft);
+  --on-accent: #FFFFFF;
+  --good: #2E7D4F;
+  --good-soft: #E0F1E6;
+  --warn: #8F6300;
+  --warn-soft: #FAEFD2;
+  --bad: #B4472F;
+  --bad-soft: #F8E4DD;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --radius-sm: 7px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --content-max: 560px;
+  --tap-min: 44px;
+  --dot-size: 12px;
+  --font-display: "Archivo", "Helvetica Neue", Arial, sans-serif;
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #111514;
+  --surface: #1A1F1D;
+  --surface-2: #232A27;
+  --line: #2F3633;
+  --line-strong: #434C48;
+  --ink: #E7ECE9;
+  --ink-2: #C4CCC8;
+  --muted: #9AA4A0;
+  --chip: #262D2A;
+  --dot: #3A413E;
+  --accent-today: #E9A06E;
+  --accent-today-soft: #3A2518;
+  --accent-health: #6DBFA6;
+  --accent-health-soft: #1E3832;
+  --accent-invest: #8EB4E8;
+  --accent-invest-soft: #1E2B3D;
+  --accent-music: #B59BE0;
+  --accent-music-soft: #2A2138;
+  --accent-family: #E39BBB;
+  --accent-family-soft: #38202B;
+  --on-accent: #10110F;
+  --good: #6FC892;
+  --good-soft: #1A3023;
+  --warn: #E3B755;
+  --warn-soft: #332912;
+  --bad: #EA8D76;
+  --bad-soft: #3A211B;
+  color-scheme: dark;
+} }
+:root[data-theme="dark"] {
+  --bg: #111514;
+  --surface: #1A1F1D;
+  --surface-2: #232A27;
+  --line: #2F3633;
+  --line-strong: #434C48;
+  --ink: #E7ECE9;
+  --ink-2: #C4CCC8;
+  --muted: #9AA4A0;
+  --chip: #262D2A;
+  --dot: #3A413E;
+  --accent-today: #E9A06E;
+  --accent-today-soft: #3A2518;
+  --accent-health: #6DBFA6;
+  --accent-health-soft: #1E3832;
+  --accent-invest: #8EB4E8;
+  --accent-invest-soft: #1E2B3D;
+  --accent-music: #B59BE0;
+  --accent-music-soft: #2A2138;
+  --accent-family: #E39BBB;
+  --accent-family-soft: #38202B;
+  --on-accent: #10110F;
+  --good: #6FC892;
+  --good-soft: #1A3023;
+  --warn: #E3B755;
+  --warn-soft: #332912;
+  --bad: #EA8D76;
+  --bad-soft: #3A211B;
+  color-scheme: dark;
+}
+[data-domain="today"] { --accent: var(--accent-today); --accent-soft: var(--accent-today-soft); }
+[data-domain="health"] { --accent: var(--accent-health); --accent-soft: var(--accent-health-soft); }
+[data-domain="invest"] { --accent: var(--accent-invest); --accent-soft: var(--accent-invest-soft); }
+[data-domain="music"] { --accent: var(--accent-music); --accent-soft: var(--accent-music-soft); }
+[data-domain="family"] { --accent: var(--accent-family); --accent-soft: var(--accent-family-soft); }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+
+/* ---------- Personal App Kit: components (~/app-kit/components.css) ---------- */
+/* Personal App Kit components. Every colour comes from tokens.json. */
+.ak{font-family:var(--font-body);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;font-size:16px;line-height:1.45}
+.ak *{box-sizing:border-box}
+.ak :where(button,select,input,textarea){font:inherit;color:inherit}   /* :where = zero specificity, so one-class component colours (.ak-btn, .ak-tab, .ak-word) win */
+.ak-pad{padding:var(--space-4)}
+/* AppHeader */
+.ak-header{display:flex;flex-direction:column;gap:var(--space-1);padding:var(--space-2) 2px var(--space-2)}
+.ak-eyebrow{font-size:13px;color:var(--muted);letter-spacing:.02em}
+.ak-title{font-family:var(--font-display);font-weight:800;font-size:28px;line-height:1.15;margin:0}
+.ak-word{align-self:flex-start;margin-top:var(--space-2);padding:4px 12px;border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:14px;border:0}
+/* DailyLine */
+.ak-line{margin-top:var(--space-3);padding:12px 14px 12px 16px;border-radius:14px;background:var(--accent-soft);border-left:4px solid var(--accent);color:var(--ink);font-size:18px;font-weight:650;line-height:1.35}
+.ak-line-h{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+/* Card */
+.ak-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:var(--space-4)}
+.ak-card-h{font-weight:800;font-size:17px;line-height:1.3}
+.ak-card-s{font-size:13px;color:var(--muted);margin-top:2px}
+.ak-row{padding:10px 0;border-top:1px solid var(--line)}
+.ak-row:first-child{border-top:0}
+.ak-row-l{font-weight:600}
+.ak-row-s{font-size:13px;color:var(--muted)}
+/* Button */
+.ak-btns{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.ak-btn{min-height:var(--tap-min);padding:10px 16px;border-radius:var(--radius-md);border:0;background:var(--accent);color:var(--on-accent);font-weight:700;cursor:pointer}
+.ak-btn.ghost{background:var(--chip);color:var(--ink);border:1px solid var(--line-strong)}
+.ak-btn.danger{background:var(--bad-soft);color:var(--bad);border:1px solid var(--bad)}
+.ak-btn:focus-visible,.ak-seg:focus-visible,.ak-chip:focus-visible,.ak-tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* DoneMissed */
+.ak-segs{display:flex;gap:var(--space-2)}
+.ak-seg{flex:1;min-height:var(--tap-min);border-radius:var(--radius-md);border:1px solid var(--line-strong);background:var(--chip);font-weight:600;font-size:15px;cursor:pointer}
+.ak-seg.on.good{background:var(--good-soft);border-color:var(--good);color:var(--good)}
+.ak-seg.on.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+/* MinuteChips */
+.ak-chips{display:flex;gap:var(--space-2);flex-wrap:wrap}
+.ak-chip{min-height:38px;padding:8px 14px;border-radius:var(--radius-pill);border:1px solid var(--line-strong);background:var(--chip);font-weight:600;font-size:14px;cursor:pointer}
+.ak-chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+/* CheckRow */
+.ak-check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid var(--line)}
+.ak-check:first-child{border-top:0}
+.ak-box{width:22px;height:22px;flex:none;border-radius:var(--radius-sm);border:2px solid var(--line-strong);display:flex;align-items:center;justify-content:center;color:var(--on-accent);font-weight:800;font-size:14px;margin-top:1px}
+.ak-check.done .ak-box{background:var(--good);border-color:var(--good)}
+.ak-check.done .ak-check-t{color:var(--muted);text-decoration:line-through}
+.ak-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:var(--radius-pill);background:var(--warn-soft);color:var(--warn);font-size:11px;font-weight:700;vertical-align:1px}
+/* DotStrip */
+.ak-dots{display:flex;gap:5px;align-items:center;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ak-dot{width:var(--dot-size);height:var(--dot-size);border-radius:50%;background:var(--dot);flex:none}
+.ak-dot.g{background:var(--good)}.ak-dot.b{background:var(--bad)}
+.ak-dot.t{outline:2px solid var(--accent);outline-offset:1px}
+.ak-dots .n{margin-left:6px}
+/* TabBar */
+.ak-tabbar{display:flex;background:var(--surface);border-top:1px solid var(--line);padding:6px 8px}
+.ak-tab{flex:1;min-height:var(--tap-min);background:none;border:0;border-radius:10px;font-size:13px;font-weight:700;color:var(--muted);cursor:pointer}
+.ak-tab.on{color:var(--accent);background:var(--accent-soft)}
+/* Toast */
+.ak-toast{display:inline-block;padding:9px 16px;border-radius:var(--radius-pill);background:var(--ink);color:var(--bg);font-size:14px;box-shadow:0 4px 16px rgba(0,0,0,.18)}
+
+/* ---------- app ---------- */
+html,body{margin:0;background:var(--bg)}
+body{min-height:100vh}
+#main{max-width:var(--content-max);margin:0 auto;padding:calc(env(safe-area-inset-top) + var(--space-4)) var(--space-4) calc(env(safe-area-inset-bottom) + 96px)}
+.stack{display:flex;flex-direction:column;gap:var(--space-3)}
+.stack > .ak-header{margin-bottom:calc(var(--space-6) - var(--space-3))}
+.gap-top{margin-top:var(--space-3)}
+.small{font-size:14px;color:var(--ink-2)}
+.cap{font-size:13px;color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+.build{text-align:center;font-size:13px;color:var(--muted);padding:var(--space-4) 0 0}
+a.ak-btn{text-decoration:none}
+.ak-btn{display:inline-flex;align-items:center;justify-content:center;text-align:center}
+.ak-btns.two > *{flex:1}
+.ak-seg.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.ak-tag.good{background:var(--good-soft);color:var(--good)}
+.ak-tag.now{background:var(--accent-soft);color:var(--accent)}
+.ak-tag.plain{background:var(--chip);color:var(--muted)}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-3)}
+.lesson{white-space:pre-line;margin-top:var(--space-2)}
+.eg{margin-top:var(--space-3);padding:12px 14px;border-radius:var(--radius-md);background:var(--surface-2);display:grid;gap:var(--space-2)}
+.eg b{display:block;font-size:13px;font-weight:600;color:var(--muted)}
+.scenes{margin-top:var(--space-2)}
+.scene{display:flex;gap:10px;align-items:center;width:100%;min-height:var(--tap-min);padding:9px 0;background:none;border:0;border-top:1px solid var(--line);text-align:left;cursor:pointer}
+.scene:first-child{border-top:0}
+.scene i{width:20px;height:20px;flex:none;border-radius:50%;border:2px solid var(--line-strong)}
+.scene.on i{border:6px solid var(--accent)}
+.scene.on{font-weight:600}
+.scene:focus-visible,summary:focus-visible,.link:focus-visible,.fld textarea:focus-visible,.fld input:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:var(--radius-sm)}
+.link{background:none;border:0;padding:0;min-height:var(--tap-min);font-size:14px;font-weight:600;color:var(--accent);cursor:pointer}
+.link.quiet{color:var(--muted);font-weight:500}
+.link + .link{margin-left:var(--space-4)}
+.msg{margin-top:var(--space-3);padding:10px 12px;border-radius:var(--radius-md);font-size:14px;background:var(--surface-2);color:var(--ink-2)}
+[role=status].msg{scroll-margin-bottom:calc(88px + env(safe-area-inset-bottom))}
+.msg.good{background:var(--good-soft);color:var(--good)}
+.msg.warn{background:var(--warn-soft);color:var(--warn)}
+.fld{display:block;margin-top:var(--space-3)}
+.fld span{display:block;font-size:13px;font-weight:600;color:var(--ink-2)}
+.fld input,.fld textarea{display:block;width:100%;min-height:var(--tap-min);padding:10px;margin-top:4px;border-radius:var(--radius-md);border:1px solid var(--line-strong);background:var(--surface-2)}
+.fld ::placeholder{color:var(--muted);opacity:1}
+.fld textarea{resize:vertical;line-height:1.4}
+.fld textarea.big{min-height:132px}
+.rung{display:flex;gap:var(--space-3);align-items:flex-start}
+.rung .n{width:26px;height:26px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:var(--chip);color:var(--muted)}
+.rung.now .n{background:var(--accent);color:var(--on-accent)}
+.rung.done .n{background:var(--good-soft);color:var(--good)}
+.ak-dots{flex-wrap:wrap}
+.hist .ak-dots{margin-top:6px}
+.hist .ct{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.q{margin-top:2px;font-size:14px;color:var(--ink-2)}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.ak-row,.msg,.lesson,.eg{overflow-wrap:anywhere}
+details > summary{cursor:pointer;min-height:var(--tap-min);display:flex;align-items:center;font-size:14px;font-weight:600;color:var(--accent);list-style:none}
+details > summary::-webkit-details-marker{display:none}
+.gh-st{font-size:14px;color:var(--ink-2)}
+.gh-st.bad{color:var(--bad)}
+label.ak-btn{position:relative;overflow:hidden}
+label.ak-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+label.ak-btn:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+#tabbar{position:fixed;left:0;right:0;bottom:0;padding-bottom:calc(6px + env(safe-area-inset-bottom));z-index:5}
+#tabbar .in{display:flex;max-width:var(--content-max);margin:0 auto;width:100%}
+#toast{position:fixed;left:0;right:0;bottom:calc(76px + env(safe-area-inset-bottom));text-align:center;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;z-index:30}
+#toast.show{opacity:1;transform:none}
+@media (prefers-reduced-motion: reduce){#toast{transition:none}}
+</style>
+</head>
+<body class="ak">
+<main id="main"></main>
+<nav class="ak-tabbar" id="tabbar" aria-label="Screens"><div class="in"></div></nav>
+<div id="toast" role="status"><span class="ak-toast"></span></div>
+<script>
+'use strict';
+/* Conversation Coach. Practice happens by voice in the Claude app; this app hands over the prompt,
+   keeps the result, and shows what changed. PUBLIC CODE: generic text only, never a name, a result
+   or a personal habit. Those live in the private data repo (results.json, plan.json). See CLAUDE.md. */
+const BUILD = 'v1';
+const W = window;
+const KEY = 'cc_data', UIK = 'cc_ui', PLANK = 'cc_plan', PLANAT = 'cc_plan_at', THEME = 'cc_theme';
+const GHK = 'cc_gh', GHH = 'cc_gh_hash', GHAT = 'cc_gh_at';
+const APP = 'conversation-coach', GH_FILE = 'results.json', GH_TODO = 'todo.json', GH_PLAN = 'plan.json';
+const CLAUDE_URL = 'https://claude.ai/new';
+const AIM = 2, TALK_AIM = 1;
+const HOW = [['stuck', 'Stuck'], ['okay', 'Okay'], ['flowed', 'Flowed']];
+
+/* ---------- built-in defaults: used until a plan.json arrives ---------- */
+const LADDER = [
+  { skill: 'Stay on their last point', mark: 'Picks up 4 of 6 details offered' },
+  { skill: 'Share, then ask back', mark: 'Asks back every time' },
+  { skill: 'Notice the feeling under the facts', mark: 'Names it or asks about it in 2 of 3 scenes' },
+  { skill: 'Groups: bring in the quiet one, steer away from complaints', mark: 'Does both in one scene' },
+  { skill: 'Hard ones: flat answers, tired people, disagreement', mark: 'Keeps it going for 8 exchanges' }
+];
+const FINISH = 'Finish line: pass the same check scene twice, a month apart, and real life agrees.';
+const DEFAULT_PLAN = {
+  v: 1, date: null, level: 1, skill: LADDER[0].skill,
+  lesson: 'When someone tells you something, ask one more question about it.\nThen share your own story or change the topic.',
+  example: { they: 'The trip was good. Tiring, though.', better: 'What made it tiring?' },
+  scenes: [
+    { t: 'A friend with news', brief: 'A friend over lunch. They have some news. They hint at how they feel about it once and don’t repeat it.' },
+    { t: 'Someone with short answers', brief: 'A colleague waiting with me for a meeting to start. Friendly, but they give short answers and don’t offer much.' },
+    { t: 'A small group at a meal', brief: 'Three friends at dinner, with you playing all three. One of them is quiet and has a story they haven’t finished.' }
+  ],
+  notes: [], prompt: '', note: '', ladder: LADDER
+};
+
+/* ---------- small helpers ---------- */
+let NOW = null;
+const now = () => (NOW ? new Date(NOW) : new Date());
+const pad = (n) => String(n).padStart(2, '0');
+const ds = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const pd = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const todayStr = () => ds(now());
+const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ds(d); };
+const monday = (s) => addDays(s, -((pd(s).getDay() + 6) % 7));
+const isDay = (s) => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && ds(pd(s)) === s;
+const nice = (s) => { const d = pd(s), o = { weekday: 'short', day: 'numeric', month: 'short' }; if (d.getFullYear() !== now().getFullYear()) o.year = 'numeric'; return d.toLocaleDateString('en-GB', o).replace(',', ''); };
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+const $ = (q) => document.querySelector(q);
+const str = (v) => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '');
+const count = (v) => (Number.isInteger(v) && v >= 0 && v < 1000 ? v : null);
+function hash(s) {   /* two 32-bit hashes: plenty for a few hundred items */
+  let a = 5381, b = 52711;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = (Math.imul(a, 33) ^ c) >>> 0; b = (Math.imul(b, 31) + c) >>> 0; }
+  return a.toString(36) + b.toString(36);
+}
+function toast(m) { const t = $('#toast'); if (!t) return; t.firstChild.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
+
+/* ---------- reading the result block ----------
+   CC1 | date | scene | level | offered | picked | asked back | worked | moment | better line | line to use
+   Forgiving about what a chat does to it (text around it, code fences, stray line breaks, bold,
+   a | inside a sentence), strict about the counts: if they can't be trusted, it says so instead of guessing. */
+const FIELDS = 11;
+const WORDNUM = { zero: 0, none: 0, no: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, once: 1, twice: 2 };
+function tidy(s) { return str(s).replace(/\s+/g, ' ').replace(/^[\s*_`]+|[\s*_`]+$/g, '').trim(); }
+/* "4", "4 of 6", "picked 4", "four" → 4 (and 6); anything longer or without a number → null */
+function readCount(s) {
+  s = tidy(s).toLowerCase(); if (!s || s.length > 32) return null;
+  const m = s.match(/^[^\d.\-]*(\d{1,3})(?![\d.])(?:\s*(?:of|\/|out of)\s*(\d{1,3}))?[^\d]*$/);
+  if (m) return { n: +m[1], of: m[2] === undefined ? null : +m[2] };
+  const w = s.replace(/[^a-z ]/g, '').split(' ').filter((x) => x in WORDNUM);
+  return w.length === 1 && s.split(' ').length <= 3 ? { n: WORDNUM[w[0]], of: null } : null;
+}
+function readLevel(s) { const m = tidy(s).match(/^(?:l|level)?\s*([1-5])$/i); return m ? +m[1] : null; }
+function readDate(s, today) {
+  s = tidy(s); let d = null, m;
+  if ((m = s.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/))) d = m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
+  else if ((m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/))) d = m[3] + '-' + pad(m[2]) + '-' + pad(m[1]);
+  else if ((m = s.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3})[a-z]*\.?,?\s*(\d{4})?/i)) || (m = s.match(/([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})?/i))) {
+    const day = /^\d/.test(m[1]) ? m[1] : m[2], mon = /^\d/.test(m[1]) ? m[2] : m[1];
+    const i = 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(mon.toLowerCase());
+    if (i >= 0 && i % 3 === 0) d = (m[3] || today.slice(0, 4)) + '-' + pad(i / 3 + 1) + '-' + pad(day);
+  }
+  /* a chat can get the date wrong: trust it only within the last 60 days */
+  return isDay(d) && d <= today && d >= addDays(today, -60) ? d : null;
+}
+function splitPipes(s) {
+  const plain = (s.replace(/\\\|/g, '').match(/\|/g) || []).length;
+  s = plain >= FIELDS - 1 ? s.replace(/\\\|/g, '\u0001') : s.replace(/\\\|/g, '|');   /* escaped pipes are text only when the rest already separate the fields */
+  return s.split('|');
+}
+const back = (s) => s.replace(/\u0001/g, '|');
+/* the four sentences at the end: when a sentence holds a |, try the splits that make sense of it */
+function splitTexts(parts) {
+  const clean = (a) => a.map((x) => tidy(back(x)));
+  if (parts.length > 4 && !tidy(parts[parts.length - 1])) parts = parts.slice(0, -1);
+  if (parts.length <= 4) return { t: clean(parts), sure: true };
+  /* the likeliest slip: the moment written as two parts, "They said … | I said …" */
+  if (parts.length === 5 && /^\W*(they|he|she|their|his|her)\b/i.test(tidy(parts[1])) && !/\bI\b/.test(parts[1]) && /^\W*(and |but )?I\b/.test(tidy(parts[2]))) {
+    return { t: clean([parts[0], parts[1].trim().replace(/[.,;]$/, '') + ', ' + tidy(parts[2]), parts[3], parts[4]]), sure: true };
+  }
+  const s = parts.join('|');
+  const quoted = s.replace(/“[^”]*”|"[^"]*"/g, (q) => q.replace(/\|/g, '\u0001'));
+  for (const v of [s.split(/\s\|\s/), quoted.split('|'), quoted.split(/\s\|\s/)]) {
+    if (v.length === 4 && v.every((x) => tidy(x))) return { t: clean(v), sure: true };
+  }
+  return { t: clean(parts.slice(0, 3).concat(parts.slice(3).join('|'))), sure: false };
+}
+/* the block starts at CC1; it ends where the 11th field ends, whatever line breaks fell in between */
+function blockText(s, table) {
+  const lines = s.split('\n'); let acc = '', gap = false;   /* gap: the block itself has blank lines in it */
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim(), fence = /^(```|~~~)/.test(line), n = splitPipes(acc).length, last = acc.slice(acc.lastIndexOf('|') + 1).trim();
+    if (n > FIELDS && !last && (table || !line || fence)) break;   /* a closing | after the last field */
+    if (n >= FIELDS && last && (!line || fence || /[.?!…"”'’)\]`*]$/.test(last))) {
+      const rest = lines.slice(i).map((x) => x.trim()).find((x) => x && !/^(```|~~~)/.test(x)) || '';
+      if (!rest.includes('|') || (!line && !gap) || fence) break;   /* otherwise a | in a sentence made it look finished too early */
+    }
+    if (!line) gap = true;
+    if (!fence) acc += ' ' + line;
+  }
+  return acc.replace(/\s+/g, ' ').trim();
+}
+function readBlock(s, today, table) {
+  const raw = blockText(s, table), f = splitPipes(raw);
+  if (/^\s*offered/i.test(f[4] || '') && /^\s*picked/i.test(f[5] || '') && !/\d/.test(f[4] + f[5])) return { template: true };
+  let i = 3, off = null, pick = null, ask = null, level = null;
+  for (; i + 3 < f.length && i < 8; i++) {   /* the scene may hold a |, so look for the run: level, three counts */
+    level = readLevel(f[i]); off = readCount(f[i + 1]); pick = readCount(f[i + 2]); ask = readCount(f[i + 3]);
+    if (level && off && pick && ask) break;
+    level = null;
+  }
+  if (!level) return { ok: false, raw };
+  if (pick.n > off.n) return { ok: false, raw };
+  const tx = splitTexts(f.slice(i + 4)), date = readDate(f[1], today);
+  return {
+    ok: true, raw, date: date || today, dated: !!date, scene: tidy(back(f.slice(2, i).join('|'))) || 'Practice', level,
+    offered: off.n, picked: pick.n, back: ask.n, backOf: ask.of,
+    worked: tx.t[0] || '', moment: tx.t[1] || '', better: tx.t[2] || '', use: tx.t[3] || '',
+    check: !tx.sure ? 'split' : tx.t.filter(Boolean).length < 4 ? 'short' : ''
+  };
+}
+/* why: 'none' = no block in the text; 'prompt' = only the template from the prompt; 'broken' = a block, but the counts can't be read */
+function parseResult(text, today) {
+  const t = str(text).replace(/\r\n?/g, '\n').replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u200b-\u200f\u2060\ufeff\u0001]/g, '').replace(/｜/g, '|');
+  const at = []; const re = /(^|[^a-z0-9])(CC\s?1[\s*_`]*\\?\|)/gi; let m;
+  while ((m = re.exec(t))) at.push(m.index + m[1].length);
+  if (!at.length) return { ok: false, why: 'none' };
+  for (let i = at.length - 1; i >= 0; i--) {   /* the newest real block wins; the prompt's own template is skipped */
+    const r = readBlock(t.slice(at[i], at[i + 1]), today, /\|[\s*_`]*$/.test(t.slice(0, at[i])));
+    if (r.template) continue;
+    return r.ok ? r : { ok: false, why: 'broken', raw: r.raw };
+  }
+  return { ok: false, why: 'prompt' };
+}
+
+/* ---------- data ----------
+   D = what is backed up. results and talks are keyed by id; every item has `upd`, and a removed one
+   leaves its time in `deleted`, so merging two copies never loses an entry or brings one back. */
+function blank() { return { v: 1, app: APP, savedAt: null, results: {}, talks: {}, deleted: {} }; }
+const RID = /^r[a-z0-9]{4,40}$/, TID = /^t[a-z0-9]{4,40}$/;
+const isTime = (s) => typeof s === 'string' && /^\d{4}-\d\d-\d\dT/.test(s) && !isNaN(Date.parse(s));
+function cleanResult(r) {
+  if (!r || typeof r !== 'object' || !isDay(r.date)) return null;
+  const o = { date: r.date, upd: isTime(r.upd) ? r.upd : r.date + 'T00:00:00.000Z', ok: r.ok === true && count(r.offered) !== null && count(r.picked) !== null };
+  if (o.ok) { o.offered = r.offered; o.picked = Math.min(r.picked, r.offered); o.back = count(r.back); o.backOf = count(r.backOf); o.level = r.level >= 1 && r.level <= 5 ? Math.round(r.level) : 1; }
+  ['scene', 'worked', 'moment', 'better', 'use', 'check', 'raw'].forEach((k) => { if (str(r[k])) o[k] = str(r[k]); });
+  return o;
+}
+function cleanTalk(t) {
+  if (!t || typeof t !== 'object' || !isDay(t.date) || !HOW.some((h) => h[0] === t.how)) return null;
+  return { date: t.date, upd: isTime(t.upd) ? t.upd : t.date + 'T00:00:00.000Z', said: str(t.said), asked: str(t.asked), how: t.how };
+}
+const isOurs = (o) => !!o && typeof o === 'object' && o.app === APP && o.v === 1;
+/* adds what is missing, keeps the newer of two copies, respects removals. Returns {added, changed}. */
+function mergeInto(d, o) {
+  if (!isOurs(o)) throw new Error('Not a Conversation Coach backup');
+  let added = 0, changed = false;
+  Object.keys(o.deleted || {}).forEach((id) => {
+    const at = o.deleted[id]; if (!(RID.test(id) || TID.test(id)) || !isTime(at)) return;
+    if (!d.deleted[id] || d.deleted[id] < at) { d.deleted[id] = at; changed = true; }
+  });
+  [['results', RID, cleanResult], ['talks', TID, cleanTalk]].forEach(([k, re, clean]) => {
+    Object.keys(o[k] || {}).forEach((id) => {
+      if (!re.test(id)) return;
+      const b = clean(o[k][id]), a = d[k][id]; if (!b) return;
+      if (d.deleted[id] && d.deleted[id] >= b.upd) return;
+      if (!a) { d[k][id] = b; added++; changed = true; } else if (b.upd > a.upd) { d[k][id] = b; changed = true; }
+    });
+    Object.keys(d[k]).forEach((id) => { if (d.deleted[id] && d.deleted[id] >= d[k][id].upd) { delete d[k][id]; changed = true; } });
+  });
+  return { added, changed };
+}
+let D = blank(), UI = {}, storeBad = false;
+function readKey(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function writeKey(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function load() {
+  D = blank(); UI = {};
+  const r = readKey(KEY);
+  if (r) { try { const o = JSON.parse(r); mergeInto(D, o); D.savedAt = o.savedAt || null; } catch (e) { writeKey(KEY + '_unread', r); } }   /* keep an unreadable copy rather than write over it */
+  try { UI = JSON.parse(readKey(UIK)) || {}; } catch (e) { UI = {}; }
+}
+function persist() { storeBad = !writeKey(KEY, JSON.stringify(D)); return !storeBad; }
+function save() { D.savedAt = now().toISOString(); const ok = persist(); ghSoon(); return ok; }
+function saveUI() { return writeKey(UIK, JSON.stringify(UI)); }
+const byDate = (o) => Object.keys(o).map((id) => Object.assign({ id }, o[id])).sort((a, b) => (a.date === b.date ? (a.upd < b.upd ? 1 : -1) : a.date < b.date ? 1 : -1));
+const results = () => byDate(D.results), talks = () => byDate(D.talks);
+/* the week runs Monday to Sunday, the same as the Today app. Two practices on one day count as two. */
+function inWeek(list) { const m = monday(todayStr()), e = addDays(m, 6); return list.filter((x) => x.date >= m && x.date <= e); }
+function put(kind, id, item) {   /* a new entry; nothing is removed from the screen until this returns true */
+  const old = D[kind][id], del = D.deleted[id];
+  D[kind][id] = item; delete D.deleted[id];
+  if (del && item.upd <= del) item.upd = new Date(Date.parse(del) + 1).toISOString();
+  if (save()) return true;
+  if (old) D[kind][id] = old; else delete D[kind][id];
+  if (del) D.deleted[id] = del;
+  return false;
+}
+function remove(id) { const k = id[0] === 'r' ? 'results' : 'talks', it = D[k][id]; if (!it) return; const t = now().toISOString(); delete D[k][id]; D.deleted[id] = t > it.upd ? t : it.upd; save(); }
+
+/* what a pasted text becomes. Returns {state, id, r}; state: saved | same | kept | none | prompt | full */
+function takeResult(text, keepAnyway) {
+  const today = todayStr(), p = parseResult(text, today), upd = now().toISOString(), fix = UI.fix;
+  let id, item;
+  if (p.ok) {
+    id = 'r' + hash(p.raw.toLowerCase());
+    item = cleanResult(Object.assign({}, p, { upd }));
+    if (fix && D.results[fix] && !p.dated) item.date = D.results[fix].date;
+  } else {
+    if (!str(text).trim()) return { state: 'none', p };
+    if (p.why !== 'broken' && !keepAnyway) return { state: p.why, p };
+    id = 'r' + hash(str(text).trim());
+    item = { date: fix && D.results[fix] ? D.results[fix].date : today, upd, ok: false, raw: str(text).trim() };
+  }
+  if (D.results[id] && fix !== id) return { state: 'same', id, r: D.results[id], p };
+  if (!put('results', id, item)) return { state: 'full', p };
+  if (fix && fix !== id) remove(fix);
+  UI.fix = null; UI.started = null; saveUI();
+  return { state: p.ok ? 'saved' : 'kept', id, r: item, p };
+}
+
+/* ---------- the weekly plan (plan.json, written by Claude, only read here) ---------- */
+const lines = (v) => (Array.isArray(v) ? v.map(str).filter(Boolean) : str(v) ? [str(v)] : []);
+function cleanPlan(o) {
+  if (!o || typeof o !== 'object' || o.v !== 1 || !Number.isInteger(o.level) || o.level < 1 || o.level > 5) return null;
+  const lad = LADDER.map((x, i) => { const y = (Array.isArray(o.ladder) && o.ladder[i]) || {}; return { skill: str(y.skill) || x.skill, mark: str(y.mark) || x.mark }; });
+  const ex = o.example && typeof o.example === 'object' ? { they: str(o.example.they), said: str(o.example.said), better: str(o.example.better) } : null;
+  const scenes = (Array.isArray(o.scenes) ? o.scenes : []).filter((s) => s && str(s.t) && str(s.brief)).map((s) => ({ t: str(s.t).replace(/[|\s]+/g, ' ').trim(), brief: str(s.brief), check: s.check === true }));
+  return {
+    v: 1, date: isDay(o.date) ? o.date : null, level: o.level, skill: str(o.skill) || lad[o.level - 1].skill,
+    lesson: lines(o.lesson).join('\n'), example: ex && (ex.they || ex.better) ? ex : null,
+    scenes: scenes.length ? scenes : DEFAULT_PLAN.scenes, notes: lines(o.notes), prompt: str(o.prompt), note: lines(o.note).join('\n'), ladder: lad
+  };
+}
+let planBad = false;
+function plan() { try { return cleanPlan(JSON.parse(readKey(PLANK))) || DEFAULT_PLAN; } catch (e) { return DEFAULT_PLAN; } }
+/* the scene practised longest ago (never practised comes first), unless one was picked */
+function sceneIx(P) {
+  if (UI.scene) { const i = P.scenes.findIndex((s) => s.t === UI.scene); if (i >= 0) return i; }
+  const last = P.scenes.map((s) => { const r = results().find((x) => (x.scene || '').toLowerCase() === s.t.toLowerCase()); return r ? r.date + r.upd : ''; });
+  return last.reduce((b, x, i) => (x < last[b] ? i : b), 0);
+}
+
+/* ---------- the prompt ---------- */
+const RUN = `HOW TO RUN IT
+1. Tell me the scene in two sentences, then start in character. Keep each turn short, as a real person would. Don't help me or carry the conversation. If my question is dull or closed, give me a dull, short answer.
+2. Drop three small details worth picking up in each round. Don't point them out.
+3. Round 1: about 8 exchanges. Then stop and step out of character.
+4. Feedback, short and honest: one thing that worked, quoting my words. Then the ONE moment that mattered most: what they said, what I said, and a better line in my own style.
+5. Redo: go back to that exact moment, say their line again, and let me try again. Repeat up to three times until it sounds natural.
+6. Round 2: the same skill, with a different person and different details. Then stop.
+7. Don't flatter me. If I missed all the details, say so.`;
+function resultRules(P, s) {
+  return `THE RESULT (my app reads it, so keep the exact format)
+If we are in voice when round 2 ends, don't read the result aloud. Just say: "Done. Leave voice and type: result." When I type "result", or if we are already in text, end with exactly this block: one line, in a code block, and nothing after it:
+
+CC1 | ${todayStr()} | ${s.t} | ${P.level} | offered | picked | asked back | worked | moment | better line | line to use
+
+Keep the first four parts as they are. Replace the other seven:
+- offered: how many details you dropped in rounds 1 and 2. A whole number.
+- picked: how many of those I asked about or came back to. A whole number. Redos don't count.
+- asked back: how many times I asked one more question before talking about myself. A whole number.
+- worked: one thing that worked, in my words.
+- moment: the one moment to improve, as one sentence: They said ..., I said ...
+- better line: the better line for that moment.
+- line to use: one line to use for real this week.
+One short sentence each. Never use the | sign or a line break inside a sentence. Count honestly; if we stopped early, count what we did.`;
+}
+function buildPrompt(P, s) {
+  const head = P.prompt || `You are my conversation coach. We practise by role-play, out loud. About 15 minutes.
+
+MY ONE SKILL RIGHT NOW: {{SKILL}}
+{{LESSON}}
+
+{{NOTES}}
+
+THE SCENE: {{SCENE}}
+
+` + RUN;
+  const notes = P.notes.length ? 'ABOUT ME\n' + P.notes.map((n) => '- ' + n).join('\n') : '';
+  const scene = s.t + '. ' + s.brief, has = head.includes('{{SCENE}}');
+  const v = { SKILL: P.skill, LESSON: P.lesson, NOTES: notes, SCENE: scene };
+  return (head.replace(/\{\{(SKILL|LESSON|NOTES|SCENE)\}\}/g, (m, k) => v[k]) + (has ? '' : '\n\nTHE SCENE: ' + scene) + '\n\n' + resultRules(P, s)).replace(/\n{3,}/g, '\n\n').trim();
+}
+/* a synchronous copy inside the tap, so the link that follows is still "the user's tap" to the phone */
+function copyNow(text) {
+  const el = document.createElement('textarea');
+  el.value = text; el.setAttribute('readonly', ''); el.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  document.body.appendChild(el); el.focus({ preventScroll: true }); el.select(); el.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+  el.remove(); return ok;
+}
+
+/* ---------- screens ---------- */
+let tab = 'practise', MSG = null, armed = null, byHand = '';
+const TABS = [['practise', 'Practise'], ['progress', 'Progress'], ['more', 'More']];
+const header = (eye, t) => `<header class="ak-header"><div class="ak-eyebrow">${esc(eye)}</div><h1 class="ak-title">${esc(t)}</h1></header>`;
+const card = (h, s, body) => `<section class="ak-card"><h2 class="ak-card-h" style="margin:0">${h}</h2>${s ? `<div class="ak-card-s">${s}</div>` : ''}${body}</section>`;
+const area = (id, label, v, ph, cls) => `<label class="fld"><span>${label}</span><textarea id="${id}" data-ui="${id}" rows="2" class="${cls || ''}" placeholder="${esc(ph || '')}">${esc(v || '')}</textarea></label>`;
+const say = (m) => (m ? `<div class="msg ${m.k || ''}" role="status">${esc(m.t)}</div>` : '');
+const justStarted = () => !!UI.started && now() - new Date(UI.started) < 6 * 36e5 && now() >= new Date(UI.started);
+const picked = (r) => r.picked + ' of ' + r.offered;
+
+function viewPractise() {
+  const P = plan(), ix = sceneIx(P), wk = inWeek(results()).length, tk = inWeek(talks()).length, on = justStarted(), last = results().find((r) => r.use), e = P.example;
+  return '<div class="stack">' + header(nice(todayStr()) + ' · Level ' + P.level + ' of 5', 'Practise') +
+    card(esc(P.skill), 'This week’s skill',
+      (P.lesson ? `<div class="lesson">${esc(P.lesson)}</div>` : '') +
+      (e ? `<div class="eg">${e.they ? `<div><b>${e.said ? 'They said' : 'They say'}</b>${esc(e.they)}</div>` : ''}${e.said ? `<div><b>You asked</b>${esc(e.said)}</div>` : ''}${e.better ? `<div><b>${e.said ? 'Better' : 'You ask'}</b>${esc(e.better)}</div>` : ''}</div>` : '')) +
+    card('Practise with Claude', 'About 15 minutes, by voice',
+      `<div class="scenes" role="radiogroup" aria-label="Scene">` + P.scenes.map((s, i) => `<button class="scene${i === ix ? ' on' : ''}" role="radio" aria-checked="${i === ix}" data-act="scene" data-v="${i}"><i></i><span>${esc(s.t)}${s.check ? '<span class="ak-tag now">monthly check</span>' : ''}</span></button>`).join('') + '</div>' +
+      `<div class="ak-btns two gap-top"><a class="ak-btn${on ? ' ghost' : ''}" href="${CLAUDE_URL}" target="_blank" rel="noopener" data-act="start">${on ? 'Start again' : 'Start'}</a><button class="ak-btn${on ? '' : ' ghost'}" data-act="paste">Paste result</button></div>` +
+      say(MSG && MSG.at === 'paste' ? MSG : null) +
+      (byHand ? area('byhand', 'Copy this into Claude', byHand, '', 'big') + `<div class="gap-top"><a class="ak-btn ghost" href="${CLAUDE_URL}" target="_blank" rel="noopener">Open Claude</a></div>` : '') +
+      (UI.box || UI.boxOpen ? area('box', 'Result from Claude', UI.box, 'Press and hold here, then Paste', 'big') + `<div class="ak-btns gap-top"><button class="ak-btn ghost" data-act="boxsave">Save this</button><button class="ak-btn ghost" data-act="boxclear">Clear</button></div>` : '') +
+      `<div class="cap gap-top">${on ? 'Paste the prompt into Claude and switch to voice. At the end, leave voice, type “result”, copy the block, then tap Paste result.' : 'Start copies the prompt and opens Claude.'}</div>` +
+      `<div class="gap-top num"><b>This week: ${wk} of ${AIM}</b></div>`) +
+    card('A real conversation', `30 seconds · This week: ${tk} of ${TALK_AIM}`,
+      (last ? `<div class="msg">Line to use: ${esc(last.use)}</div>` : '') +
+      area('said', 'What they said', UI.said, 'Use a role, not a name') + area('asked', 'What I asked next', UI.asked, '') +
+      `<div class="fld"><span>How it went</span></div><div class="ak-segs" style="margin-top:4px">${HOW.map((h) => `<button class="ak-seg${UI.how === h[0] ? ' on' : ''}" aria-pressed="${UI.how === h[0]}" data-act="how" data-v="${h[0]}">${h[1]}</button>`).join('')}</div>` +
+      say(MSG && MSG.at === 'talk' ? MSG : null) +
+      `<div class="gap-top"><button class="ak-btn ghost" data-act="talk">Log it</button></div>`) +
+    `<div class="build">Conversation Coach · build ${BUILD}</div></div>`;
+}
+const removeBtn = (id) => `<button class="link quiet" data-act="remove" data-v="${id}">${armed === id ? 'Tap again to remove' : 'Remove'}</button>`;
+function resultRow(r) {
+  if (!r.ok) return `<div class="ak-row hist"><div class="top"><span class="ak-row-s">${nice(r.date)}</span><span class="ak-row-s">Kept as text</span></div><details${armed === r.id ? ' open' : ''}><summary>See it</summary><div class="small pre">${esc(r.raw)}</div><div class="ak-btns"><button class="link" data-act="fix" data-v="${r.id}">Fix by hand</button>${removeBtn(r.id)}</div></details></div>`;
+  const dots = r.offered <= 24 ? `<div class="ak-dots" aria-hidden="true">${Array.from({ length: r.offered }, (_, i) => `<span class="ak-dot${i < r.picked ? ' g' : ''}"></span>`).join('')}</div>` : '';
+  const row = (l, v) => (v ? `<div class="q"><b>${l}:</b> ${esc(v)}</div>` : '');
+  return `<div class="ak-row hist"><div class="top"><span class="ak-row-l">${esc(r.scene || 'Practice')}</span><span class="ct">${picked(r)}</span></div><div class="ak-row-s">${nice(r.date)}</div>${dots}` +
+    `<details${armed === r.id ? ' open' : ''}><summary>Details</summary>${row('Asked back', r.back === null ? '' : r.back + (r.backOf ? ' of ' + r.backOf : ''))}${row('Worked', r.worked)}${row('Moment', r.moment)}${row('Better line', r.better)}${row('Line to use', r.use)}` +
+    (r.check ? `<div class="cap" style="margin-top:6px">${r.check === 'split' ? 'A sentence had an extra | in it, so the parts may be mixed up. The full text is kept.' : 'Some sentences were missing.'}</div>` : '') + removeBtn(r.id) + '</details></div>';
+}
+function talkRow(t) {
+  return `<div class="ak-row"><div class="top"><span class="ak-row-s">${nice(t.date)}</span><span class="ak-tag plain">${HOW.find((h) => h[0] === t.how)[1]}</span></div>` +
+    (t.said ? `<div class="q"><b>They said:</b> ${esc(t.said)}</div>` : '') + (t.asked ? `<div class="q"><b>I asked:</b> ${esc(t.asked)}</div>` : '') + removeBtn(t.id) + '</div>';
+}
+const listOf = (all, row, n) => all.slice(0, n).map(row).join('') + (all.length > n ? `<details${all.slice(n).some((x) => x.id === armed) ? ' open' : ''}><summary>Earlier (${all.length - n})</summary>${all.slice(n).map(row).join('')}</details>` : '');
+function viewProgress() {
+  const P = plan(), rs = results(), ok = rs.filter((r) => r.ok), l3 = ok.filter((r) => r.level === P.level).slice(0, 3), ts = talks();
+  const sum = l3.reduce((a, r) => [a[0] + r.picked, a[1] + r.offered], [0, 0]);
+  return '<div class="stack">' + header('Level ' + P.level + ' of 5', 'Progress') +
+    (P.note ? card('Claude’s note', P.date ? nice(P.date) : '', `<div class="lesson">${esc(P.note)}</div>`) : '') +
+    card('The ladder', 'Move up when three practices and one real conversation show it', '<div style="margin-top:8px">' + P.ladder.map((x, i) => {
+      const n = i + 1, st = n < P.level ? 'done' : n === P.level ? 'now' : '';
+      return `<div class="ak-row rung ${st}"><span class="n">${n}</span><div><div class="${st === 'now' ? 'ak-row-l' : ''}">${esc(n === P.level ? P.skill : x.skill)}${st ? `<span class="ak-tag ${st === 'done' ? 'good' : 'now'}">${st === 'done' ? 'Done' : 'Now'}</span>` : ''}</div><div class="ak-row-s">${esc(x.mark)}</div></div></div>`;
+    }).join('') + `</div><div class="cap gap-top">${FINISH}</div>`) +
+    card('Details picked up', l3.length ? `Last ${l3.length === 1 ? 'practice' : l3.length + ' practices'} at this level: ${sum[0]} of ${sum[1]}` : 'Each dot is a detail they offered. Green means you picked it up.',
+      rs.length ? '<div style="margin-top:8px">' + listOf(rs, resultRow, 6) + '</div>' : '<div class="small gap-top">Your first practice will show here.</div>') +
+    card('Real conversations', 'These count for more than practice', ts.length ? '<div style="margin-top:8px">' + listOf(ts, talkRow, 5) + '</div>' : '<div class="small gap-top">Log one on the Practise tab.</div>') + '</div>';
+}
+function planLine() {
+  const P = plan();
+  if (planBad) return 'The newest plan could not be read, so the last good one is in use. Tell Claude.';
+  return P === DEFAULT_PLAN ? 'Using the built-in lesson. Claude’s weekly plan shows up once backup is on.' : 'Weekly plan from ' + (P.date ? nice(P.date) : 'Claude') + '.';
+}
+function viewMore() {
+  const g = ghCfg(), th = readKey(THEME) || 'auto', un = readKey(KEY + '_unread');
+  const inp = (id, l, v, ph, x) => `<label class="fld"><span>${l}</span><input id="${id}" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="${esc(ph)}" value="${esc(v || '')}" ${x || ''}></label>`;
+  return '<div class="stack">' + header('Backup and settings', 'More') +
+    card('GitHub backup', 'Backs up by itself to your private repo, and brings in the weekly plan',
+      `<div class="gh-st gap-top${ghBad ? ' bad' : ''}" id="ghStat" role="status">${esc(ghMsg || ghIdle())}</div>` +
+      inp('gh-owner', 'GitHub account', g.owner, '') + inp('gh-repo', 'Private repo', g.repo, 'conversation-coach-data') +
+      inp('gh-token', 'Token' + (g.token ? ' (saved, leave blank to keep)' : ''), '', g.token ? '••••••••' : 'github_pat_…', 'type="password"') +
+      `<div class="ak-btns gap-top"><button class="ak-btn" data-act="ghsave">Save and back up</button><button class="ak-btn ghost" data-act="ghrestore">Restore from GitHub</button>${g.token ? '<button class="ak-btn ghost" data-act="ghforget">Forget token</button>' : ''}</div>` +
+      `<div class="cap gap-top">The token stays on this phone and is never in a backup.</div><div class="cap" id="planLine">${esc(planLine())}</div>`) +
+    card('Backup file', 'A second copy you keep yourself. Restoring adds what is missing here.',
+      (un ? '<div class="msg warn">Some saved data could not be read and was set aside. Restore from a backup, then tell Claude.</div>' : '') +
+      '<div class="ak-btns gap-top"><button class="ak-btn ghost" data-act="savefile">Save backup file</button><label class="ak-btn ghost">Restore from file<input type="file" accept="application/json,.json" data-act="restorefile"></label></div>') +
+    card('Theme', '', `<div class="ak-segs gap-top">${[['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']].map((x) => `<button class="ak-seg${th === x[0] ? ' on' : ''}" aria-pressed="${th === x[0]}" data-act="theme" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>`) +
+    `<div class="build">Conversation Coach · build ${BUILD}</div></div>`;
+}
+function render() {
+  $('#main').innerHTML = { practise: viewPractise, progress: viewProgress, more: viewMore }[tab]();
+  $('#tabbar .in').innerHTML = TABS.map((t) => `<button class="ak-tab${tab === t[0] ? ' on' : ''}" ${tab === t[0] ? 'aria-current="page"' : ''} data-tab="${t[0]}">${t[1]}</button>`).join('');
+}
+const showMsg = () => { const m = $('.msg[role=status]'); if (m) m.scrollIntoView({ block: 'nearest' }); };
+/* background changes (a merge, a new plan) wait while something is being typed */
+function softRender() { const a = document.activeElement; if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName) || (tab === 'more' && ($('#gh-token') || {}).value)) return; render(); }
+
+/* ---------- actions ---------- */
+function start(e, el) {
+  const P = plan(), s = P.scenes[sceneIx(P)], text = buildPrompt(P, s);
+  UI.started = now().toISOString(); UI.scene = s.t; saveUI(); MSG = null; byHand = '';
+  if (copyNow(text)) { toast('Prompt copied'); setTimeout(render, 400); return true; }   /* the tapped link now opens Claude by itself */
+  e.preventDefault();
+  const fail = () => { byHand = text; MSG = { at: 'paste', k: 'warn', t: 'The phone would not copy the prompt. Copy it from the box below.' }; render(); };
+  if (!navigator.clipboard || !navigator.clipboard.writeText) { fail(); return false; }
+  navigator.clipboard.writeText(text).then(() => { toast('Prompt copied'); render(); W.open(CLAUDE_URL, '_blank', 'noopener'); }, fail);
+  return false;
+}
+function afterTake(x, text, fromBox) {
+  const keep = () => { UI.box = fromBox || !UI.box || UI.box.trim() === text.trim() ? text : UI.box + '\n\n' + text; UI.boxOpen = true; };
+  if (x.state === 'saved') MSG = { k: 'good', t: 'Saved: ' + picked(x.r) + ' details picked up.' + (x.r.check === 'split' ? ' A sentence had an extra | in it, so check the parts in Progress.' : x.r.check ? ' Some sentences were missing.' : '') };
+  else if (x.state === 'same') MSG = { t: 'Already saved.' };
+  else if (x.state === 'kept') MSG = { k: 'warn', t: 'Kept as text. The counts could not be read. You can fix it in Progress, or leave it for the weekly review.' };
+  else if (x.state === 'full') { keep(); MSG = { k: 'warn', t: 'This phone could not save it. The text is still in the box: copy it somewhere safe.' }; }
+  else if (x.state === 'prompt') { keep(); MSG = { k: 'warn', t: 'That is the prompt, not the result. Copy Claude’s last message, then try again.' }; }
+  else if (!text.trim()) { UI.boxOpen = true; MSG = { t: 'Nothing copied yet. Copy Claude’s result, or paste it below.' }; }
+  else { keep(); MSG = { k: 'warn', t: 'No result found in that text. If it is your result, tap Save this and it is kept as it is.' }; }
+  if (['saved', 'same', 'kept'].includes(x.state)) { if (fromBox) { UI.box = ''; UI.fix = null; } UI.boxOpen = !!UI.box; if (x.state !== 'same') UI.scene = null; byHand = ''; }
+  MSG.at = 'paste'; saveUI(); render(); showMsg();
+}
+async function paste() {
+  let text = null;
+  try { text = await navigator.clipboard.readText(); } catch (e) {}
+  if (text === null) { UI.boxOpen = true; saveUI(); MSG = { at: 'paste', t: 'Paste the result into the box, then tap Save this.' }; render(); const b = $('#box'); if (b) b.focus(); return; }
+  if (text.trim() === buildPrompt(plan(), plan().scenes[sceneIx(plan())])) { MSG = { at: 'paste', k: 'warn', t: 'That is still the prompt. Copy Claude’s last message, then try again.' }; render(); showMsg(); return; }
+  UI.fix = null;
+  afterTake(takeResult(text, false), text, false);
+}
+function logTalk() {
+  const said = str(UI.said).trim(), asked = str(UI.asked).trim();
+  if (!said && !asked) { MSG = { at: 'talk', t: 'Write one line first.' }; return render(); }
+  if (!UI.how) { MSG = { at: 'talk', t: 'Pick how it went.' }; return render(); }
+  const at = now().toISOString();
+  if (!put('talks', 't' + hash(at + said + asked), { date: todayStr(), upd: at, said, asked, how: UI.how })) { MSG = { at: 'talk', k: 'warn', t: 'This phone could not save it. Your words are still here.' }; return render(); }
+  UI.said = UI.asked = ''; UI.how = null; saveUI(); MSG = null; render(); toast('Logged');
+}
+function setTheme(v) {
+  try { if (v === 'auto') { localStorage.removeItem(THEME); document.documentElement.removeAttribute('data-theme'); } else { localStorage.setItem(THEME, v); document.documentElement.setAttribute('data-theme', v); } } catch (e) {}
+}
+
+/* ---------- backup file ---------- */
+const backupObj = () => JSON.parse(JSON.stringify(D, (k, v) => (/token/i.test(k) ? undefined : v)));
+async function saveFile() {
+  const text = JSON.stringify(backupObj(), null, 1), name = 'conversation-coach-' + todayStr() + '.json';
+  try {
+    const f = new File([text], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); toast('Backup saved'); return; }
+  } catch (e) { if (e && e.name === 'AbortError') return; }
+  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' })), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  toast('Backup downloaded');
+}
+function mergeIn(o) { const m = mergeInto(D, o); if (m.changed) save(); return m.added; }
+
+/* ---------- GitHub: results.json and todo.json out, plan.json in ----------
+   A PRIVATE repo through the contents API, with a token that lives only in cc_gh on this phone.
+   Every push first merges what GitHub holds, so an empty or older phone can't wipe the copy there.
+   Pushes 8 s after a change, when the app goes to the background, and on the first open each day. */
+let ghBusy = false, ghAgain = false, ghT = null, ghMsg = '', ghBad = false;
+const APP_REPO_MSG = 'That is the public app repo. Use the private one ending in -data.';
+function ghCfg() { try { return JSON.parse(readKey(GHK)) || {}; } catch (e) { return {}; } }
+const ghOn = (g) => { g = g || ghCfg(); return !!(g.owner && g.repo && g.token); };
+/* accepts "repo", "owner/repo" or a pasted link; GitHub names are case-insensitive */
+function repoName(s) { const p = str(s).trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i, '').replace(/[?#].*$/, '').replace(/\/+$/, '').split('/'); return { owner: p.length > 1 ? p[0] : '', repo: (p.length > 1 ? p[1] : p[0]).replace(/\.git$/i, '') }; }
+const isAppRepo = (r) => repoName(r).repo.toLowerCase() === APP;
+const ghBase = (g) => 'https://api.github.com/repos/' + encodeURIComponent(g.owner) + '/' + encodeURIComponent(g.repo);
+const ghHdr = (g, raw) => ({ Authorization: 'Bearer ' + g.token, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' });
+const ghErr = (st) => ({ 401: 'the token was rejected (expired or mistyped)', 403: 'the token can’t write to this repo', 404: 'repo not found, or the token does not cover it', 409: 'two backups at once, will retry', 422: 'GitHub refused the file' })[st] || 'GitHub error ' + st;
+function b64e(s) { const b = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < b.length; i += 0x8000) r += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000)); return btoa(r); }
+function b64d(s) { const b = atob(s.replace(/\s/g, '')), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new TextDecoder().decode(u); }
+const ghAgo = (iso) => { const d = new Date(iso); return (ds(d) === todayStr() ? 'today' : nice(ds(d))) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+function ghIdle() { if (!ghOn()) return 'Off. Results are on this phone only.'; const at = readKey(GHAT); return 'On.' + (at ? ' Last backup: ' + ghAgo(at) + '.' : ' Not backed up yet.'); }
+function ghSay(m, bad) { ghMsg = m; ghBad = !!bad; const el = $('#ghStat'); if (el) { el.textContent = m; el.className = 'gh-st gap-top' + (bad ? ' bad' : ''); } }
+/* refuses the app's own repo by name, and any repo GitHub says is public */
+async function ghSafe(g) {
+  if (isAppRepo(g.repo)) throw new Error(APP_REPO_MSG);
+  const r = await fetch(ghBase(g) + '?t=' + Date.now(), { headers: ghHdr(g), cache: 'no-store' });
+  if (!r.ok) throw new Error(ghErr(r.status));
+  if ((await r.json()).private !== true) throw new Error('that repo is public. Use a private one');
+}
+async function ghGet(g, file) {
+  const u = ghBase(g) + '/contents/' + file, r = await fetch(u + '?t=' + Date.now(), { headers: ghHdr(g), cache: 'no-store' });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(ghErr(r.status));
+  const j = await r.json(); let txt;
+  if (j.content && j.encoding === 'base64') txt = b64d(j.content);
+  else { const r2 = await fetch(u + '?raw=' + Date.now(), { headers: ghHdr(g, true), cache: 'no-store' }); if (!r2.ok) throw new Error(ghErr(r2.status)); txt = await r2.text(); }
+  let data = null; try { data = JSON.parse(txt); } catch (e) {}
+  return { sha: j.sha, data };
+}
+function ghPut(g, file, text, msg, sha) {
+  const body = { message: msg, content: b64e(text) }; if (sha) body.sha = sha;
+  return fetch(ghBase(g) + '/contents/' + file, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHdr(g)), body: JSON.stringify(body) });
+}
+/* todo.json for the Today app: one line, counted the same way as the Practise tab */
+function todoObj() {
+  const wk = inWeek(results()), td = todayStr(), days = [...new Set(wk.map((r) => r.date))].sort();
+  return { todo: { at: now().toISOString(), day: td,
+    items: [{ t: 'Conversation practice', sub: 'This week: ' + wk.length + ' of ' + AIM, min: 15, must: false, done: wk.length >= AIM || days.includes(td) }],
+    week: { n: wk.length, aim: AIM, days } } };
+}
+const sorted = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o).sort().reduce((a, k) => { a[k] = sorted(o[k]); return a; }, {}) : o);
+const sameData = (o) => hash(JSON.stringify(sorted(Object.assign({}, o, { savedAt: null }))));   /* the data without its timestamp */
+const pushKey = () => sameData(backupObj()) + '|' + todayStr();                                    /* with the date, so the first open each day pushes */
+function ghSoon() { if (!ghOn()) return; clearTimeout(ghT); ghT = setTimeout(() => ghPush(false), 8000); }
+async function putFile(g, file, make, msg) {   /* make(current) → text, or null for "no change needed" */
+  for (let a = 0; a < 3; a++) {
+    const cur = await ghGet(g, file), text = make(cur);
+    if (text === null) return;
+    const r = await ghPut(g, file, text, msg, cur && cur.sha);
+    if (r.ok) return;
+    if (r.status !== 409 && r.status !== 422) throw new Error(ghErr(r.status));
+  }
+  throw new Error('GitHub was busy, it will try again');
+}
+async function ghPush(force) {
+  const g = ghCfg();
+  if (!ghOn(g)) return;
+  if (navigator.onLine === false) { if (force) ghSay('No internet. It will back up later.', true); return; }
+  if (ghBusy) { ghAgain = true; return; }
+  if (!force && readKey(GHH) === pushKey()) return;
+  ghBusy = true; ghSay('Backing up…');
+  let merged = false, key = '';
+  try {
+    await ghSafe(g);
+    await putFile(g, GH_FILE, (cur) => {
+      if (cur) { if (!isOurs(cur.data)) throw new Error('results.json there is not from this app, so it was left alone'); if (mergeInto(D, cur.data).changed) { merged = true; persist(); } }
+      const b = backupObj(); key = pushKey();
+      return cur && sameData(cur.data) === sameData(b) ? null : JSON.stringify(b, null, 1);
+    }, 'Backup ' + now().toISOString());
+    await putFile(g, GH_TODO, () => JSON.stringify(todoObj()), 'Today list ' + todayStr());
+    writeKey(GHH, key); writeKey(GHAT, now().toISOString());
+    ghSay('Backed up ' + ghAgo(now().toISOString()) + '.');
+  } catch (e) { ghSay('Backup failed: ' + e.message.replace(/\.$/, '') + '.', true); }
+  finally {
+    ghBusy = false; if (merged) softRender();
+    if (ghAgain) { ghAgain = false; setTimeout(() => ghPush(false), 1000); }
+  }
+}
+async function planFetch(force) {
+  const g = ghCfg(); if (!ghOn(g) || isAppRepo(g.repo) || navigator.onLine === false) return;
+  if (!force && Date.now() - (+readKey(PLANAT) || 0) < 30 * 6e4) return;
+  try {
+    const r = await ghGet(g, GH_PLAN); writeKey(PLANAT, String(Date.now()));
+    if (!r) return;
+    const P = cleanPlan(r.data), was = planBad; planBad = !P;
+    const text = P && JSON.stringify(r.data);
+    if (P && text !== readKey(PLANK)) { writeKey(PLANK, text); softRender(); } else if (was !== planBad) softRender();
+  } catch (e) {}
+}
+/* the three boxes. The app's own repo is refused before anything is stored. */
+function ghVals() {
+  const g = ghCfg(), n = repoName($('#gh-repo').value), t = $('#gh-token').value.trim();
+  if (isAppRepo(n.repo)) { ghSay(APP_REPO_MSG, true); return null; }
+  g.owner = n.owner || $('#gh-owner').value.trim(); g.repo = n.repo; if (t) g.token = t;
+  if (!ghOn(g)) { ghSay('Fill in account, repo and token.', true); return null; }
+  writeKey(GHK, JSON.stringify(g)); return g;
+}
+async function ghSave() { if (!ghVals()) return; ghMsg = ''; render(); await ghPush(true); await planFetch(true); }
+async function ghRestore() {
+  const g = ghVals(); if (!g) return;
+  ghSay('Reading GitHub…');
+  try {
+    const cur = await ghGet(g, GH_FILE);
+    if (!cur) { ghSay('No backup in that repo yet.'); return; }
+    if (!isOurs(cur.data)) { ghSay('results.json there is not a Conversation Coach backup.', true); return; }
+    const n = mergeIn(cur.data); await planFetch(true);
+    ghMsg = 'Restored: ' + plural(n, 'entry').replace('entrys', 'entries') + ' added.'; ghBad = false; render();
+  } catch (e) { ghSay('Restore failed: ' + e.message + '.', true); }
+}
+
+/* ---------- events ---------- */
+function wire() {
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest('[data-tab],[data-act]'); if (!t || t.tagName === 'INPUT') return;
+    const a = t.dataset.act, v = t.dataset.v;
+    if (a !== 'remove') armed = null;
+    if (t.dataset.tab) { tab = t.dataset.tab; MSG = null; render(); W.scrollTo(0, 0); return; }
+    if (a === 'start') return start(e, t);
+    if (a === 'paste') return paste();
+    if (a === 'scene') { UI.scene = plan().scenes[+v].t; saveUI(); return render(); }
+    if (a === 'boxsave') return afterTake(takeResult(str(UI.box), true), str(UI.box), true);
+    if (a === 'boxclear') { UI.box = ''; UI.boxOpen = false; UI.fix = null; MSG = null; saveUI(); return render(); }
+    if (a === 'fix') { UI.box = D.results[v].raw || ''; UI.boxOpen = true; UI.fix = v; saveUI(); tab = 'practise'; MSG = { at: 'paste', t: 'Correct the text, then tap Save this.' }; render(); $('#box').scrollIntoView({ block: 'center' }); return; }
+    if (a === 'how') { UI.how = UI.how === v ? null : v; saveUI(); return render(); }
+    if (a === 'talk') return logTalk();
+    if (a === 'remove') { if (armed !== v) { armed = v; t.textContent = 'Tap again to remove'; return; } armed = null; remove(v); render(); toast('Removed'); return; }
+    if (a === 'theme') { setTheme(v); return render(); }
+    if (a === 'savefile') return saveFile();
+    if (a === 'ghsave') return ghSave();
+    if (a === 'ghrestore') return ghRestore();
+    if (a === 'ghforget') { const g = ghCfg(); delete g.token; writeKey(GHK, JSON.stringify(g)); ghMsg = ''; ghBad = false; render(); toast('Token forgotten'); }
+  });
+  /* half-written text survives leaving the app */
+  document.addEventListener('input', (e) => { const k = e.target.dataset && e.target.dataset.ui; if (k && k !== 'byhand') { UI[k] = e.target.value; saveUI(); } });
+  document.addEventListener('change', (e) => {
+    const el = e.target; if (el.dataset.act !== 'restorefile' || !el.files || !el.files[0]) return;
+    el.files[0].text().then((x) => { let o; try { o = JSON.parse(x); } catch (er) { throw new Error('That file could not be read'); } const n = mergeIn(o); render(); toast(n ? 'Restored: ' + n + ' added' : 'Nothing new in that file'); }).catch((er) => { el.value = ''; toast(er.message); });
+  });
+}
+
+W.CC = { get D() { return D; }, set D(v) { D = v; }, get UI() { return UI; }, blank, load, save, parseResult, readCount, readDate, takeResult, mergeInto, mergeIn, remove, put, results, talks, inWeek,
+  cleanPlan, plan, DEFAULT_PLAN, buildPrompt, sceneIx, todoObj, backupObj, isAppRepo, repoName, ghPush, planFetch, ghMsg: () => ghMsg, setNow: (d) => { NOW = d; }, BUILD,
+  views: { practise: viewPractise, progress: viewProgress, more: viewMore } };
+if (!W.__TEST__) {
+  load(); wire(); render();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { clearTimeout(ghT); ghPush(false); } else { softRender(); planFetch(false); ghSoon(); }
+  });
+  W.addEventListener('online', () => { ghSoon(); planFetch(false); });
+  planFetch(true);
+  if (ghOn()) setTimeout(() => ghPush(false), 3000);
+}
+</script>
+</body>
+</html>
