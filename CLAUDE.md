@@ -49,7 +49,7 @@ first answer only, decided before any coaching. **Don't change those definitions
 All three verdicts must be readable, or the block is kept as text. The raw lines are kept so the weekly review can
 mark them again without looking at the saved verdict. Pasting ticks the day (the Claude app can't write to the repo itself).
 Either Paste button takes either block (`blockKind()`); text with no block goes to the card it was pasted in.
-It is not counted in the weekly practices and not in `todo.json`. Days this week are shown, never a streak.
+It is not counted in the weekly practices. Days this week are shown, never a streak.
 
 ## Private data repo: `conversation-coach-data`
 | File | Written by | Read by |
@@ -101,7 +101,8 @@ Only `v` and `level` are required. Anything missing falls back to the built-in t
   To correct an entry from outside, change it and set a newer `upd`.
 
 ### `todo.json`
-The APPS.md contract with one item, "Conversation practice", `sub` "This week: 1 of 2", and
+The APPS.md contract with two items. The second is `{id:'wit', t:'Three funny lines', min:5, done}`: done today or not, never a
+count or a streak; Today shows it as one row. The first is "Conversation practice", `sub` "This week: 1 of 2", and
 `week {n, aim:2, days}`. The week is Monday to Sunday. `n` counts practices the same way as the Practise
 tab, so two on one day make `n` 2 with one entry in `days`. `done` = practised today, or the week is full.
 

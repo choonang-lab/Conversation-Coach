@@ -125,12 +125,12 @@ const wp = A.C.buildWit(plan0); eq([Q(wp).why, A.C.blockKind(wp), A.C.blockKind(
 ok(!/\{\{|undefined|null|\$\{/.test(wp) && !/ALREADY USED/.test(wp), 'no leftovers in the three-lines prompt'); eq(wpick(Q(wp + '\n\n' + WG)), WW, 'the whole chat copied: the three lines are found');
 eq([A.C.blockKind(GOOD + '\n' + WG), A.C.blockKind(WG + '\n' + GOOD)], ['wit', 'results'], 'both in one text: the later one');
 { const b = phone(); let y = b.C.takeResult(WG.replace('2026-12-23', T), false); eq([y.state, y.kind, b.C.wits().length, b.C.results().length], ['saved', 'wit', 1, 0], 'saved as three lines, never as a practice');
-  ok(b.C.views.practise().includes('Done today') && b.C.views.practise().includes('This week: 0 of 2'), 'ticks today and leaves the practice count alone'); eq(b.C.todoObj().todo.items.length, 1, 'todo.json keeps its shape'); eq(b.C.todoObj().todo.week.n, 0, 'and its count');
+  ok(b.C.views.practise().includes('Done today') && b.C.views.practise().includes('This week: 0 of 2'), 'ticks today and leaves the practice count alone'); { const t = b.C.todoObj().todo, w = t.items[1]; eq([t.items.length, w.id, w.done, t.items[0].done, t.week.n], [2, 'wit', true, false, 0], 'Today hears the lines are done; the practice and its count stay as they were'); ok(!/plant|bus|laugh|streak/.test(JSON.stringify(t)), 'no lines or verdicts in todo.json'); }
   eq(b.C.takeResult(WG.replace('2026-12-23', T), false).state, 'same', 'pasted twice is one'); ok(b.C.buildWit(b.C.plan()).includes('- I bought a plant'), 'used lines are not asked again');
   y = b.C.takeResult(wbad['two lines only'], false); eq([y.state, y.kind, b.C.wits().length], ['kept', 'wit', 2], 'a broken block is kept'); b.C.UI.fix = y.id; y = b.C.takeResult(WG, true, 'wit'); eq([y.state, b.C.wits().length], ['saved', 2], 'and can be fixed');
   eq([b.C.takeResult('my three lines, no block', true, 'wit').kind, b.C.takeResult('my practice, no block', true).kind], ['wit', 'results'], 'text without a block goes where it was pasted');
   ok(/Last 6 lines: 2 laughs, 2 smiles, 2 flat/.test(b.C.views.progress()), 'the tally'); b.C.load(); eq(b.C.wits().length, 3, 'still there after a restart');
-  b.C.setNow('2026-12-25T00:30:00'); ok(!b.C.views.practise().includes('Done today'), 'a new day is not ticked');
+  b.C.setNow('2026-12-25T00:30:00'); ok(!b.C.views.practise().includes('Done today'), 'a new day is not ticked'); eq(b.C.todoObj().todo.items[1].done, false, 'nor in todo.json');
   const c = phone(); c.C.mergeIn(b.C.backupObj()); eq(c.C.wits().length, 3, 'restored from a backup'); const gone = c.C.wits()[0].id; c.C.remove(gone); b.C.mergeIn(c.C.backupObj()); eq(b.C.wits().length, 2, 'a removal travels');
   const old = JSON.parse(JSON.stringify(b.C.backupObj())); delete old.wit; b.C.mergeIn(old); eq(b.C.wits().length, 2, 'a backup from before this feature removes nothing');
   b.C.takeResult('CW1 | 2026-12-23 | laugh | <img src=x> | <b>x</b> | smile | a | b | flat | c | d | <script>', false); ok(!/<img|<b>x|<script/.test(b.C.views.progress()), 'pasted text is escaped'); }
@@ -172,7 +172,7 @@ eq([m.added, d.results.rok11.picked, 'junk' in d.results.rok11], [1, 6, false], 
 
 /* ---------- week and todo.json ---------- */
 B = phone(); B.C.takeResult(GOOD, false); let t = B.C.todoObj().todo;
-eq([t.day, t.items.length, t.items[0].t, t.items[0].sub, t.items[0].done, t.week], [T, 1, 'Conversation practice', 'This week: 1 of 2', false, { n: 1, aim: 2, days: ['2026-12-23'] }], 'todo after one practice');
+eq([t.day, t.items.length, t.items[0].t, t.items[0].sub, t.items[0].done, t.week], [T, 2, 'Conversation practice', 'This week: 1 of 2', false, { n: 1, aim: 2, days: ['2026-12-23'] }], 'todo after one practice');
 ok(B.C.views.practise().includes('This week: 1 of 2'), 'the screen counts the same'); B.C.takeResult(GOOD.replace('| 4 |', '| 5 |'), false); t = B.C.todoObj().todo;
 eq([t.items[0].done, t.week.n, t.week.days], [true, 2, ['2026-12-23']], 'two in one day count as two'); ok(!/tiring|quiet/.test(JSON.stringify(t)), 'no conversation text in todo.json');
 B.C.setNow('2026-12-27T23:00:00'); eq(B.C.todoObj().todo.week.n, 2, 'Sunday is still this week'); B.C.setNow('2026-12-28T00:30:00'); eq(B.C.todoObj().todo.week.n, 0, 'Monday starts again');

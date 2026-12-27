@@ -275,7 +275,7 @@ label.ak-btn:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 /* Conversation Coach. Practice happens by voice in the Claude app; this app hands over the prompt,
    keeps the result, and shows what changed. PUBLIC CODE: generic text only, never a name, a result
    or a personal habit. Those live in the private data repo (results.json, plan.json). See CLAUDE.md. */
-const BUILD = 'v3';
+const BUILD = 'v4';
 const W = window;
 const KEY = 'cc_data', UIK = 'cc_ui', PLANK = 'cc_plan', PLANAT = 'cc_plan_at', THEME = 'cc_theme';
 const GHK = 'cc_gh', GHH = 'cc_gh_hash', GHAT = 'cc_gh_at';
@@ -875,11 +875,12 @@ function ghPut(g, file, text, msg, sha) {
   const body = { message: msg, content: b64e(text) }; if (sha) body.sha = sha;
   return fetch(ghBase(g) + '/contents/' + file, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, ghHdr(g)), body: JSON.stringify(body) });
 }
-/* todo.json for the Today app: one line, counted the same way as the Practise tab */
+/* todo.json for the Today app: the weekly practice, counted the same way as the Practise tab, and whether today's three lines are done */
 function todoObj() {
   const wk = inWeek(results()), td = todayStr(), days = [...new Set(wk.map((r) => r.date))].sort();
   return { todo: { at: now().toISOString(), day: td,
-    items: [{ t: 'Conversation practice', sub: 'This week: ' + wk.length + ' of ' + AIM, min: 15, must: false, done: wk.length >= AIM || days.includes(td) }],
+    items: [{ t: 'Conversation practice', sub: 'This week: ' + wk.length + ' of ' + AIM, min: 15, must: false, done: wk.length >= AIM || days.includes(td) },
+      { id: 'wit', t: 'Three funny lines', min: 5, must: false, done: wits().some((w) => w.date === td) }],
     week: { n: wk.length, aim: AIM, days } } };
 }
 const sorted = (o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.keys(o).sort().reduce((a, k) => { a[k] = sorted(o[k]); return a; }, {}) : o);
