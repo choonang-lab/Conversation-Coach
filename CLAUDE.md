@@ -40,12 +40,24 @@ and counts: missing counts, or more picked than offered, mean "can't read", neve
 - The date is trusted only if it falls in the last 60 days; otherwise it becomes the day of pasting.
 - Two blocks in one text: the newest is used. Same block twice: one result (the id is a hash of the block).
 
+## The daily three lines (v3)
+```
+CW1 | date | verdict 1 | they said 1 | I said 1 | verdict 2 | they said 2 | I said 2 | verdict 3 | they said 3 | I said 3 | one fix
+```
+`buildWit()` writes the prompt, `readWit()` reads the block. Verdicts are `laugh` (out loud, rare), `smile`, `flat`, for the
+first answer only, decided before any coaching. **Don't change those definitions**: the counts are compared over time.
+All three verdicts must be readable, or the block is kept as text. The raw lines are kept so the weekly review can
+mark them again without looking at the saved verdict. Pasting ticks the day (the Claude app can't write to the repo itself).
+Either Paste button takes either block (`blockKind()`); text with no block goes to the card it was pasted in.
+It is not counted in the weekly practices and not in `todo.json`. Days this week are shown, never a streak.
+
 ## Private data repo: `conversation-coach-data`
 | File | Written by | Read by |
 |---|---|---|
 | `results.json` | the app | the app (restore, merge), Claude weekly |
 | `todo.json` | the app | the Today hub |
 | `plan.json` | **Claude only** | the app |
+| `review.md` | **Claude only** | Claude, the owner: the full running review with its evidence |
 
 ### `plan.json`
 Only `v` and `level` are required. Anything missing falls back to the built-in text.
@@ -73,13 +85,18 @@ Only `v` and `level` are required. Anything missing falls back to the built-in t
 - `prompt`: leave empty to use the built-in one. If set, it replaces everything except the result rules.
   Placeholders: `{{SKILL}}`, `{{LESSON}}`, `{{NOTES}}`, `{{SCENE}}`. Without `{{SCENE}}` the scene is added after it.
 - `ladder`: all five in order, to reword a skill or adjust a mark. Leave out to keep the built-in ones.
+- `wit` (optional): `{focus: "short", notes: ["…"]}`. The focus shows on the daily card; both go only into the three-lines prompt.
+- `review` (optional): `{date, talk: {trend, how, good: [], gap: [], next}, wit: {the same}}`. Shows on Progress in place of `note`.
+  `trend`: `early` | `up` | `steady` | `down`. Stay on `early` until there are 30 wit lines (15 against 15), or 3 voice practices
+  and 3 real talks. `how` gives the counts behind the word. Two strengths and two gaps at most.
 - A file the app can't use is ignored: the last good plan stays, and More says so.
 
 ### `results.json`
-`{v:1, app:'conversation-coach', savedAt, results:{id:…}, talks:{id:…}, deleted:{id:time}}`
+`{v:1, app:'conversation-coach', savedAt, results:{id:…}, talks:{id:…}, wit:{id:…}, deleted:{id:time}}` (ids start with r, t, w)
 - `results`: `{date, upd, ok:true, level, scene, offered, picked, back, backOf, worked, moment, better, use, check, raw}`, or `{date, upd, ok:false, raw}`.
   `back` = times they asked back; `backOf` = out of how many, if given, else null.
 - `talks` (real conversations): `{date, upd, said, asked, how:'stuck'|'okay'|'flowed'}`.
+- `wit`: `{date, upd, ok:true, lines:[{v, they, me} ×3], fix, check, raw}`, or `{date, upd, ok:false, raw}`.
 - Merge: missing entries are added, the newer `upd` wins, and a removal in `deleted` beats older copies.
   To correct an entry from outside, change it and set a newer `upd`.
 

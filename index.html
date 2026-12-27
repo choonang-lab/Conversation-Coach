@@ -208,6 +208,13 @@ a.ak-btn{text-decoration:none}
 .ak-seg.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .ak-tag.good{background:var(--good-soft);color:var(--good)}
 .ak-tag.now{background:var(--accent-soft);color:var(--accent)}
+.ak-tag.bad{background:var(--warn-soft);color:var(--warn)}
+.top .ak-tag{margin-left:0}
+.tags{display:flex;gap:4px;flex-wrap:wrap}
+.tags .ak-tag{margin-left:0}
+.rev + .rev{margin-top:var(--space-4);padding-top:var(--space-4);border-top:1px solid var(--line)}
+.rev .gap-top{margin-top:var(--space-3)}
+.rev ul{margin:4px 0 0;padding-left:18px}
 .ak-tag.plain{background:var(--chip);color:var(--muted)}
 .top{display:flex;justify-content:space-between;align-items:baseline;gap:var(--space-3)}
 .lesson{white-space:pre-line;margin-top:var(--space-2)}
@@ -268,7 +275,7 @@ label.ak-btn:focus-within{outline:3px solid var(--accent);outline-offset:2px}
 /* Conversation Coach. Practice happens by voice in the Claude app; this app hands over the prompt,
    keeps the result, and shows what changed. PUBLIC CODE: generic text only, never a name, a result
    or a personal habit. Those live in the private data repo (results.json, plan.json). See CLAUDE.md. */
-const BUILD = 'v2';
+const BUILD = 'v3';
 const W = window;
 const KEY = 'cc_data', UIK = 'cc_ui', PLANK = 'cc_plan', PLANAT = 'cc_plan_at', THEME = 'cc_theme';
 const GHK = 'cc_gh', GHH = 'cc_gh_hash', GHAT = 'cc_gh_at';
@@ -286,6 +293,7 @@ const LADDER = [
   { skill: 'Hard ones: flat answers, tired people, disagreement', mark: 'Keeps it going for 8 exchanges' }
 ];
 const FINISH = 'Finish line: pass the same check scene twice, a month apart, and real life agrees.';
+const WIT_FOCUS = 'Build on their words, then ask back';
 const DEFAULT_PLAN = {
   v: 1, date: null, level: 1, skill: LADDER[0].skill,
   lesson: 'When someone tells you something, ask one more question about it.\nThen share your own story or change the topic.',
@@ -295,7 +303,7 @@ const DEFAULT_PLAN = {
     { t: 'Someone with short answers', brief: 'A colleague waiting with me for a meeting to start. Friendly, but they give short answers and don’t offer much.' },
     { t: 'A small group at a meal', brief: 'Three friends at dinner, with you playing all three. One of them is quiet and has a story they haven’t finished.' }
   ],
-  notes: [], prompt: '', note: '', ladder: LADDER
+  notes: [], prompt: '', note: '', ladder: LADDER, wit: { focus: WIT_FOCUS, notes: [] }, review: null
 };
 
 /* ---------- small helpers ---------- */
@@ -349,9 +357,10 @@ function readDate(s, today) {
   /* a chat can get the date wrong: trust it only within the last 60 days */
   return isDay(d) && d <= today && d >= addDays(today, -60) ? d : null;
 }
-function splitPipes(s) {
+function splitPipes(s, need) {
+  need = need || FIELDS;
   const plain = (s.replace(/\\\|/g, '').match(/\|/g) || []).length;
-  s = plain >= FIELDS - 1 ? s.replace(/\\\|/g, '\u0001') : s.replace(/\\\|/g, '|');   /* escaped pipes are text only when the rest already separate the fields */
+  s = plain >= need - 1 ? s.replace(/\\\|/g, '\u0001') : s.replace(/\\\|/g, '|');   /* escaped pipes are text only when the rest already separate the fields */
   return s.split('|');
 }
 const back = (s) => s.replace(/\u0001/g, '|');
@@ -371,13 +380,14 @@ function splitTexts(parts) {
   }
   return { t: clean(parts.slice(0, 3).concat(parts.slice(3).join('|'))), sure: false };
 }
-/* the block starts at CC1; it ends where the 11th field ends, whatever line breaks fell in between */
-function blockText(s, table) {
+/* the block starts at its tag; it ends where its last field ends, whatever line breaks fell in between */
+function blockText(s, table, need) {
+  need = need || FIELDS;
   const lines = s.split('\n'); let acc = '', gap = false;   /* gap: the block itself has blank lines in it */
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim(), fence = /^(```|~~~)/.test(line), n = splitPipes(acc).length, last = acc.slice(acc.lastIndexOf('|') + 1).trim();
-    if (n > FIELDS && !last && (table || !line || fence)) break;   /* a closing | after the last field */
-    if (n >= FIELDS && last && (!line || fence || /[.?!…"”'’)\]`*]$/.test(last))) {
+    const line = lines[i].trim(), fence = /^(```|~~~)/.test(line), n = splitPipes(acc, need).length, last = acc.slice(acc.lastIndexOf('|') + 1).trim();
+    if (n > need && !last && (table || !line || fence)) break;   /* a closing | after the last field */
+    if (n >= need && last && (!line || fence || /[.?!…"”'’)\]`*]$/.test(last))) {
       const rest = lines.slice(i).map((x) => x.trim()).find((x) => x && !/^(```|~~~)/.test(x)) || '';
       if (!rest.includes('|') || (!line && !gap) || fence) break;   /* otherwise a | in a sentence made it look finished too early */
     }
@@ -406,24 +416,48 @@ function readBlock(s, today, table) {
   };
 }
 /* why: 'none' = no block in the text; 'prompt' = only the template from the prompt; 'broken' = a block, but the counts can't be read */
-function parseResult(text, today) {
-  const t = str(text).replace(/\r\n?/g, '\n').replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u200b-\u200f\u2060\ufeff\u0001]/g, '').replace(/｜/g, '|');
-  const at = []; const re = /(^|[^a-z0-9])(CC\s?1[\s*_`]*\\?\|)/gi; let m;
-  while ((m = re.exec(t))) at.push(m.index + m[1].length);
+const cleanText = (text) => str(text).replace(/\r\n?/g, '\n').replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u200b-\u200f\u2060\ufeff\u0001]/g, '').replace(/｜/g, '|');
+function tagsAt(t, tag) { const at = [], re = new RegExp('(^|[^a-z0-9])(' + tag + '\\s?1[\\s*_`]*\\\\?\\|)', 'gi'); let m; while ((m = re.exec(t))) at.push(m.index + m[1].length); return at; }
+function parseBlocks(text, today, tag, read) {
+  const t = cleanText(text), at = tagsAt(t, tag);
   if (!at.length) return { ok: false, why: 'none' };
   for (let i = at.length - 1; i >= 0; i--) {   /* the newest real block wins; the prompt's own template is skipped */
-    const r = readBlock(t.slice(at[i], at[i + 1]), today, /\|[\s*_`]*$/.test(t.slice(0, at[i])));
+    const r = read(t.slice(at[i], at[i + 1]), today, /\|[\s*_`]*$/.test(t.slice(0, at[i])));
     if (r.template) continue;
     return r.ok ? r : { ok: false, why: 'broken', raw: r.raw };
   }
   return { ok: false, why: 'prompt' };
 }
+const parseResult = (text, today) => parseBlocks(text, today, 'CC', readBlock);
+
+/* the daily three lines:
+   CW1 | date | verdict 1 | they said 1 | I said 1 | verdict 2 | they said 2 | I said 2 | verdict 3 | they said 3 | I said 3 | one fix
+   The three verdict words hold it together, so a stray | in a sentence can't shift a verdict. */
+const WFIELDS = 12, VERDICTS = ['laugh', 'smile', 'flat'];
+function readVerdict(s) { const m = tidy(back(s)).toLowerCase().match(/^(?:verdict\s*\d?\s*:?\s*)?(?:a\s+)?(laugh|smile|flat)s?[.!]?$/); return m ? m[1] : null; }
+function readWit(s, today, table) {
+  const raw = blockText(s, table, WFIELDS), f = splitPipes(raw, WFIELDS);
+  if (/^\s*verdict\s*1?\s*$/i.test(f[2] || '')) return { template: true };
+  if (f.length > WFIELDS && !tidy(f[f.length - 1])) f.pop();
+  let at = f.map((x, i) => (i > 1 && readVerdict(x) ? i : 0)).filter(Boolean);
+  if (at.length > 3 && [2, 5, 8].every((i) => at.includes(i))) at = [2, 5, 8];
+  if (at.length !== 3 || at[0] !== 2 || at[1] - at[0] < 3 || at[2] - at[1] < 3 || f.length - at[2] < 3) return { ok: false, raw };
+  const txt = (a) => tidy(back(a.join('|'))), end = f.length - at[2] > 3 ? f.length - 1 : f.length;
+  const lines = at.map((a, k) => ({ v: readVerdict(f[a]), they: txt([f[a + 1]]), me: txt(f.slice(a + 2, k < 2 ? at[k + 1] : end)) }));
+  if (lines.some((l) => !l.they || !l.me)) return { ok: false, raw };
+  const date = readDate(f[1], today), exact = at[1] === 5 && at[2] === 8 && f.length <= WFIELDS;
+  return { ok: true, raw, date: date || today, dated: !!date, lines, fix: end < f.length ? txt([f[end]]) : '', check: exact ? '' : 'split' };
+}
+const parseWit = (text, today) => parseBlocks(text, today, 'CW', readWit);
+/* which of the two blocks a pasted text holds: the later one, or null */
+function blockKind(text) { const t = cleanText(text), c = tagsAt(t, 'CC').pop(), w = tagsAt(t, 'CW').pop(); return w === undefined ? (c === undefined ? null : 'results') : c === undefined || w > c ? 'wit' : 'results'; }
 
 /* ---------- data ----------
    D = what is backed up. results and talks are keyed by id; every item has `upd`, and a removed one
    leaves its time in `deleted`, so merging two copies never loses an entry or brings one back. */
-function blank() { return { v: 1, app: APP, savedAt: null, results: {}, talks: {}, deleted: {} }; }
-const RID = /^r[a-z0-9]{4,40}$/, TID = /^t[a-z0-9]{4,40}$/;
+function blank() { return { v: 1, app: APP, savedAt: null, results: {}, talks: {}, wit: {}, deleted: {} }; }
+const RID = /^r[a-z0-9]{4,40}$/, TID = /^t[a-z0-9]{4,40}$/, WID = /^w[a-z0-9]{4,40}$/;
+const kindOf = (id) => ({ r: 'results', t: 'talks', w: 'wit' })[id[0]];
 const isTime = (s) => typeof s === 'string' && /^\d{4}-\d\d-\d\dT/.test(s) && !isNaN(Date.parse(s));
 function cleanResult(r) {
   if (!r || typeof r !== 'object' || !isDay(r.date)) return null;
@@ -436,16 +470,24 @@ function cleanTalk(t) {
   if (!t || typeof t !== 'object' || !isDay(t.date) || !HOW.some((h) => h[0] === t.how)) return null;
   return { date: t.date, upd: isTime(t.upd) ? t.upd : t.date + 'T00:00:00.000Z', said: str(t.said), asked: str(t.asked), how: t.how };
 }
+function cleanWit(w) {
+  if (!w || typeof w !== 'object' || !isDay(w.date)) return null;
+  const good = Array.isArray(w.lines) && w.lines.length === 3 && w.lines.every((l) => l && VERDICTS.includes(l.v));
+  const o = { date: w.date, upd: isTime(w.upd) ? w.upd : w.date + 'T00:00:00.000Z', ok: w.ok === true && good };
+  if (o.ok) o.lines = w.lines.map((l) => ({ v: l.v, they: str(l.they), me: str(l.me) }));
+  ['fix', 'check', 'raw'].forEach((k) => { if (str(w[k])) o[k] = str(w[k]); });
+  return o;
+}
 const isOurs = (o) => !!o && typeof o === 'object' && o.app === APP && o.v === 1;
 /* adds what is missing, keeps the newer of two copies, respects removals. Returns {added, changed}. */
 function mergeInto(d, o) {
   if (!isOurs(o)) throw new Error('Not a Conversation Coach backup');
-  let added = 0, changed = false;
+  let added = 0, changed = false; d.wit = d.wit || {};
   Object.keys(o.deleted || {}).forEach((id) => {
-    const at = o.deleted[id]; if (!(RID.test(id) || TID.test(id)) || !isTime(at)) return;
+    const at = o.deleted[id]; if (!(RID.test(id) || TID.test(id) || WID.test(id)) || !isTime(at)) return;
     if (!d.deleted[id] || d.deleted[id] < at) { d.deleted[id] = at; changed = true; }
   });
-  [['results', RID, cleanResult], ['talks', TID, cleanTalk]].forEach(([k, re, clean]) => {
+  [['results', RID, cleanResult], ['talks', TID, cleanTalk], ['wit', WID, cleanWit]].forEach(([k, re, clean]) => {
     Object.keys(o[k] || {}).forEach((id) => {
       if (!re.test(id)) return;
       const b = clean(o[k][id]), a = d[k][id]; if (!b) return;
@@ -469,7 +511,7 @@ function persist() { storeBad = !writeKey(KEY, JSON.stringify(D)); return !store
 function save() { D.savedAt = now().toISOString(); const ok = persist(); ghSoon(); return ok; }
 function saveUI() { return writeKey(UIK, JSON.stringify(UI)); }
 const byDate = (o) => Object.keys(o).map((id) => Object.assign({ id }, o[id])).sort((a, b) => (a.date === b.date ? (a.upd < b.upd ? 1 : -1) : a.date < b.date ? 1 : -1));
-const results = () => byDate(D.results), talks = () => byDate(D.talks);
+const results = () => byDate(D.results), talks = () => byDate(D.talks), wits = () => byDate(D.wit);
 /* the week runs Monday to Sunday, the same as the Today app. Two practices on one day count as two. */
 function inWeek(list) { const m = monday(todayStr()), e = addDays(m, 6); return list.filter((x) => x.date >= m && x.date <= e); }
 function put(kind, id, item) {   /* a new entry; nothing is removed from the screen until this returns true */
@@ -481,27 +523,28 @@ function put(kind, id, item) {   /* a new entry; nothing is removed from the scr
   if (del) D.deleted[id] = del;
   return false;
 }
-function remove(id) { const k = id[0] === 'r' ? 'results' : 'talks', it = D[k][id]; if (!it) return; const t = now().toISOString(); delete D[k][id]; D.deleted[id] = t > it.upd ? t : it.upd; save(); }
+function remove(id) { const k = kindOf(id), it = D[k][id]; if (!it) return; const t = now().toISOString(); delete D[k][id]; D.deleted[id] = t > it.upd ? t : it.upd; save(); }
 
 /* what a pasted text becomes. Returns {state, id, r}; state: saved | same | kept | none | prompt | full */
-function takeResult(text, keepAnyway) {
-  const today = todayStr(), p = parseResult(text, today), upd = now().toISOString(), fix = UI.fix;
+function takeResult(text, keepAnyway, from) {
+  const kind = blockKind(text) || (from === 'wit' ? 'wit' : 'results'), wit = kind === 'wit', L = kind[0];
+  const today = todayStr(), p = (wit ? parseWit : parseResult)(text, today), upd = now().toISOString(), fix = UI.fix, old = fix && D[kindOf(fix)][fix];
   let id, item;
   if (p.ok) {
-    id = 'r' + hash(p.raw.toLowerCase());
-    item = cleanResult(Object.assign({}, p, { upd }));
-    if (fix && D.results[fix] && !p.dated) item.date = D.results[fix].date;
+    id = L + hash(p.raw.toLowerCase());
+    item = (wit ? cleanWit : cleanResult)(Object.assign({}, p, { upd }));
+    if (old && !p.dated) item.date = old.date;
   } else {
-    if (!str(text).trim()) return { state: 'none', p };
-    if (p.why !== 'broken' && !keepAnyway) return { state: p.why, p };
-    id = 'r' + hash(str(text).trim());
-    item = { date: fix && D.results[fix] ? D.results[fix].date : today, upd, ok: false, raw: str(text).trim() };
+    if (!str(text).trim()) return { state: 'none', p, kind };
+    if (p.why !== 'broken' && !keepAnyway) return { state: p.why, p, kind };
+    id = L + hash(str(text).trim());
+    item = { date: old ? old.date : today, upd, ok: false, raw: str(text).trim() };
   }
-  if (D.results[id] && fix !== id) return { state: 'same', id, r: D.results[id], p };
-  if (!put('results', id, item)) return { state: 'full', p };
+  if (D[kind][id] && fix !== id) return { state: 'same', id, r: D[kind][id], p, kind };
+  if (!put(kind, id, item)) return { state: 'full', p, kind };
   if (fix && fix !== id) remove(fix);
-  UI.fix = null; UI.started = null; saveUI();
-  return { state: p.ok ? 'saved' : 'kept', id, r: item, p };
+  UI.fix = null; UI[wit ? 'wstarted' : 'started'] = null; saveUI();
+  return { state: p.ok ? 'saved' : 'kept', id, r: item, p, kind };
 }
 
 /* ---------- the weekly plan (plan.json, written by Claude, only read here) ---------- */
@@ -514,8 +557,17 @@ function cleanPlan(o) {
   return {
     v: 1, date: isDay(o.date) ? o.date : null, level: o.level, skill: str(o.skill) || lad[o.level - 1].skill,
     lesson: lines(o.lesson).join('\n'), example: ex && (ex.they || ex.better) ? ex : null,
-    scenes: scenes.length ? scenes : DEFAULT_PLAN.scenes, notes: lines(o.notes), prompt: str(o.prompt), note: lines(o.note).join('\n'), ladder: lad
+    scenes: scenes.length ? scenes : DEFAULT_PLAN.scenes, notes: lines(o.notes), prompt: str(o.prompt), note: lines(o.note).join('\n'), ladder: lad,
+    wit: { focus: str(o.wit && o.wit.focus) || WIT_FOCUS, notes: lines(o.wit && o.wit.notes) }, review: cleanReview(o.review)
   };
+}
+/* how it is going, one part for conversation and one for wit. Written by Claude in the weekly review. */
+const TREND = { early: ['Too early to say', 'plain'], up: ['Improving', 'good'], steady: ['Steady', 'plain'], down: ['Slipping', 'bad'] };
+function cleanReview(o) {
+  if (!o || typeof o !== 'object') return null;
+  const part = (x) => (x && typeof x === 'object' && TREND[x.trend] ? { trend: x.trend, how: str(x.how), good: lines(x.good), gap: lines(x.gap), next: str(x.next) } : null);
+  const v = { date: isDay(o.date) ? o.date : null, talk: part(o.talk), wit: part(o.wit) };
+  return v.talk || v.wit ? v : null;
 }
 let planBad = false;
 function plan() { try { return cleanPlan(JSON.parse(readKey(PLANK))) || DEFAULT_PLAN; } catch (e) { return DEFAULT_PLAN; } }
@@ -567,6 +619,33 @@ THE SCENE: {{SCENE}}
   const v = { SKILL: P.skill, LESSON: P.lesson, NOTES: notes, SCENE: scene };
   return (head.replace(/\{\{(SKILL|LESSON|NOTES|SCENE)\}\}/g, (m, k) => v[k]) + (has ? '' : '\n\nTHE SCENE: ' + scene) + '\n\n' + resultRules(P, s)).replace(/\n{3,}/g, '\n\n').trim();
 }
+/* the daily three lines. The verdict comes before any coaching and on the first answer only, so the counts stay comparable over time. */
+function buildWit(P) {
+  const used = wits().filter((w) => w.ok).slice(0, 5).flatMap((w) => w.lines.map((l) => '- ' + l.they));
+  return `You are my coach for quick, kind wit in everyday talk. About 5 minutes, by voice or typing.
+
+WHAT I'M WORKING ON: ${P.wit.focus}
+${P.wit.notes.map((n) => '- ' + n).join('\n')}
+
+HOW TO RUN IT
+1. Give me three ordinary lines, one at a time, each from a different person: the kind of thing a friend, a colleague or a neighbour really says. Everyday topics, nothing sad. Don't set up a joke for me. Wait for my answer each time.
+2. A good answer builds on their words, gives one clear picture, jokes about me or the situation and not about them, and hands it back with a short question.
+3. After each answer: the verdict first, in one word. Then one reason, quoting my words. Then one sharper version in my own style. Keep it under 60 words.
+4. After the third, let me redo the weakest one once. The redo doesn't change its verdict.
+
+THE VERDICT
+- laugh: a real person at the table would laugh out loud. This is rare.
+- smile: they would smile. Worth saying.
+- flat: no reaction, confusing, needs explaining, or it could sting.
+Judge my first answer only, and only how it would land, not the effort or the idea behind it. Decide before you coach. If you are between two, pick the lower one. If it falls flat, say so plainly. If it is really good, say that plainly too. Never raise a verdict because I explain the joke or seem keen.
+${used.length ? '\nALREADY USED, so pick different topics:\n' + used.join('\n') + '\n' : ''}
+THE RESULT (my app reads it, so keep the exact format)
+If we are in voice at the end, don't read the result aloud. Just say: "Done. Leave voice and type: result." When I type "result", or if we are already in text, end with exactly this block: one line, in a code block, and nothing after it:
+
+CW1 | ${todayStr()} | verdict 1 | they said 1 | I said 1 | verdict 2 | they said 2 | I said 2 | verdict 3 | they said 3 | I said 3 | one fix
+
+Keep the first two parts as they are. Each verdict is one word: laugh, smile or flat. "They said" is your line. "I said" is my first answer, word for word. "One fix" is the one habit to work on next, in a short sentence. Never use the | sign or a line break inside a part.`.replace(/\n{3,}/g, '\n\n');
+}
 /* a synchronous copy inside the tap, so the link that follows is still "the user's tap" to the phone */
 function copyNow(text) {
   const el = document.createElement('textarea');
@@ -586,21 +665,32 @@ const header = (eye, t) => `<header class="ak-header"><div class="ak-eyebrow">${
 const card = (h, s, body) => `<section class="ak-card"><h2 class="ak-card-h" style="margin:0">${h}</h2>${s ? `<div class="ak-card-s">${s}</div>` : ''}${body}</section>`;
 const area = (id, label, v, ph, cls) => `<label class="fld"><span>${label}</span><textarea id="${id}" data-ui="${id}" rows="2" class="${cls || ''}" placeholder="${esc(ph || '')}">${esc(v || '')}</textarea></label>`;
 const say = (m) => (m ? `<div class="msg ${m.k || ''}" role="status">${esc(m.t)}</div>` : '');
-const justStarted = () => !!UI.started && now() - new Date(UI.started) < 6 * 36e5 && now() >= new Date(UI.started);
+const justStarted = (k) => { const t = UI[k || 'started']; return !!t && now() - new Date(t) < 6 * 36e5 && now() >= new Date(t); };
 const picked = (r) => r.picked + ' of ' + r.offered;
 
+const tally = (ls) => VERDICTS.map((v) => ls.filter((l) => l.v === v).length);
+const tallyText = (ls) => { const [a, b, c] = tally(ls); return `${plural(a, 'laugh')}, ${plural(b, 'smile')}, ${c} flat`; };
+const at = () => (UI.boxAt === 'wit' ? 'wit' : 'paste');
+/* messages, the copy box and the paste box show in the card they belong to */
+const pasteArea = (w) => say(MSG && MSG.at === w ? MSG : null) +
+  (byHand && at() === w ? area('byhand', 'Copy this into Claude', byHand, '', 'big') + `<div class="gap-top"><a class="ak-btn ghost" href="${CLAUDE_URL}" target="_blank" rel="noopener">Open Claude</a></div>` : '') +
+  ((UI.box || UI.boxOpen) && at() === w ? area('box', 'Result from Claude', UI.box, 'Press and hold here, then Paste', 'big') + `<div class="ak-btns gap-top"><button class="ak-btn ghost" data-act="boxsave">Save this</button><button class="ak-btn ghost" data-act="boxclear">Clear</button></div>` : '');
+const startBtns = (on, w, done) => `<div class="ak-btns two gap-top"><a class="ak-btn${on || done ? ' ghost' : ''}" href="${CLAUDE_URL}" target="_blank" rel="noopener" data-act="start" data-v="${w}">${on || done ? 'Start again' : 'Start'}</a><button class="ak-btn${on ? '' : ' ghost'}" data-act="paste" data-v="${w}">Paste result</button></div>`;
+function witCard(P) {
+  const on = justStarted('wstarted'), done = wits().filter((w) => w.date === todayStr()), days = new Set(inWeek(wits()).map((w) => w.date)).size, d = done.find((w) => w.ok);
+  return card('Three funny lines' + (done.length ? '<span class="ak-tag good">Done today</span>' : ''), 'Daily, about 5 minutes', `<div class="lesson">Working on: ${esc(P.wit.focus)}</div>` + (d && !(MSG && MSG.at === 'wit') ? `<div class="small gap-top">Today: ${tallyText(d.lines)}</div>` : '') +
+    startBtns(on, 'wit', done.length > 0) + pasteArea('wit') +
+    `<div class="cap gap-top num">${on ? 'At the end, copy Claude’s block, then tap Paste result. That ticks today.' : `This week: ${plural(days, 'day')}. Missed days don’t matter.`}</div>`);
+}
 function viewPractise() {
   const P = plan(), ix = sceneIx(P), wk = inWeek(results()).length, tk = inWeek(talks()).length, on = justStarted(), last = results().find((r) => r.use), e = P.example;
-  return '<div class="stack">' + header(nice(todayStr()) + ' · Level ' + P.level + ' of 5', 'Conversation') +
+  return '<div class="stack">' + header(nice(todayStr()) + ' · Level ' + P.level + ' of 5', 'Conversation') + witCard(P) +
     card(esc(P.skill), 'This week’s skill',
       (P.lesson ? `<div class="lesson">${esc(P.lesson)}</div>` : '') +
       (e ? `<div class="eg">${e.they ? `<div><b>${e.said ? 'They said' : 'They say'}</b>${esc(e.they)}</div>` : ''}${e.said ? `<div><b>You asked</b>${esc(e.said)}</div>` : ''}${e.better ? `<div><b>${e.said ? 'Better' : 'You ask'}</b>${esc(e.better)}</div>` : ''}</div>` : '')) +
     card('Practise with Claude', 'About 15 minutes, by voice',
       `<div class="scenes" role="radiogroup" aria-label="Scene">` + P.scenes.map((s, i) => `<button class="scene${i === ix ? ' on' : ''}" role="radio" aria-checked="${i === ix}" data-act="scene" data-v="${i}"><i></i><span>${esc(s.t)}${s.check ? '<span class="ak-tag now">monthly check</span>' : ''}</span></button>`).join('') + '</div>' +
-      `<div class="ak-btns two gap-top"><a class="ak-btn${on ? ' ghost' : ''}" href="${CLAUDE_URL}" target="_blank" rel="noopener" data-act="start">${on ? 'Start again' : 'Start'}</a><button class="ak-btn${on ? '' : ' ghost'}" data-act="paste">Paste result</button></div>` +
-      say(MSG && MSG.at === 'paste' ? MSG : null) +
-      (byHand ? area('byhand', 'Copy this into Claude', byHand, '', 'big') + `<div class="gap-top"><a class="ak-btn ghost" href="${CLAUDE_URL}" target="_blank" rel="noopener">Open Claude</a></div>` : '') +
-      (UI.box || UI.boxOpen ? area('box', 'Result from Claude', UI.box, 'Press and hold here, then Paste', 'big') + `<div class="ak-btns gap-top"><button class="ak-btn ghost" data-act="boxsave">Save this</button><button class="ak-btn ghost" data-act="boxclear">Clear</button></div>` : '') +
+      startBtns(on, 'paste') + pasteArea('paste') +
       `<div class="cap gap-top">${on ? 'Paste the prompt into Claude and switch to voice. At the end, leave voice, type “result”, copy the block, then tap Paste result.' : 'Start copies the prompt and opens Claude.'}</div>` +
       `<div class="gap-top num"><b>This week: ${wk} of ${AIM}</b></div>`) +
     card('A real conversation', `30 seconds · This week: ${tk} of ${TALK_AIM}`,
@@ -624,18 +714,37 @@ function talkRow(t) {
   return `<div class="ak-row"><div class="top"><span class="ak-row-s">${nice(t.date)}</span><span class="ak-tag plain">${HOW.find((h) => h[0] === t.how)[1]}</span></div>` +
     (t.said ? `<div class="q"><b>They said:</b> ${esc(t.said)}</div>` : '') + (t.asked ? `<div class="q"><b>I asked:</b> ${esc(t.asked)}</div>` : '') + removeBtn(t.id) + '</div>';
 }
+function witRow(w) {
+  if (!w.ok) return resultRow(w);
+  return `<div class="ak-row hist"><div class="top"><span class="ak-row-s">${nice(w.date)}</span><span class="tags">${w.lines.map((l) => `<span class="ak-tag ${{ laugh: 'good', smile: 'now', flat: 'plain' }[l.v]}">${l.v}</span>`).join('')}</span></div>` +
+    `<details${armed === w.id ? ' open' : ''}><summary>Lines</summary>${w.lines.map((l) => `<div class="q"><b>They said:</b> ${esc(l.they)}</div><div class="q" style="margin-bottom:8px"><b>I said (${l.v}):</b> ${esc(l.me)}</div>`).join('')}${w.fix ? `<div class="q"><b>One fix:</b> ${esc(w.fix)}</div>` : ''}` +
+    (w.check ? '<div class="cap" style="margin-top:6px">A sentence had an extra | in it, so the parts may be mixed up. The full text is kept.</div>' : '') + removeBtn(w.id) + '</details></div>';
+}
+/* the last 15 lines against the 15 before: same size, so the two can be compared */
+function witSum() {
+  const ls = wits().filter((w) => w.ok).flatMap((w) => w.lines), a = ls.slice(0, 15), b = ls.slice(15, 30);
+  if (!a.length) return 'Laugh means out loud, so expect few of them.';
+  return `Last ${plural(a.length, 'line')}: ${tallyText(a)}.` + (b.length === 15 ? ` The 15 before: ${tallyText(b)}.` : '');
+}
+function reviewCard(P) {
+  const v = P.review; if (!v) return P.note ? card('Claude’s note', P.date ? nice(P.date) : '', `<div class="lesson">${esc(P.note)}</div>`) : '';
+  const list = (l, xs) => (xs.length ? `<div class="q gap-top"><b>${l}</b><ul>${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : '');
+  const part = (t, x) => (x ? `<div class="rev"><div class="top"><span class="ak-row-l">${t}</span><span class="ak-tag ${TREND[x.trend][1]}">${TREND[x.trend][0]}</span></div>${x.how ? `<div class="q">${esc(x.how)}</div>` : ''}${list('Strengths', x.good)}${list('Gaps', x.gap)}${x.next ? `<div class="q gap-top"><b>Next:</b> ${esc(x.next)}</div>` : ''}</div>` : '');
+  return card('How you’re doing', 'Claude’s review' + (v.date ? ', ' + nice(v.date) : ''), '<div class="gap-top">' + part('Conversation', v.talk) + part('Wit', v.wit) + '</div>');
+}
 const listOf = (all, row, n) => all.slice(0, n).map(row).join('') + (all.length > n ? `<details${all.slice(n).some((x) => x.id === armed) ? ' open' : ''}><summary>Earlier (${all.length - n})</summary>${all.slice(n).map(row).join('')}</details>` : '');
 function viewProgress() {
-  const P = plan(), rs = results(), ok = rs.filter((r) => r.ok), l3 = ok.filter((r) => r.level === P.level).slice(0, 3), ts = talks();
+  const P = plan(), rs = results(), ok = rs.filter((r) => r.ok), l3 = ok.filter((r) => r.level === P.level).slice(0, 3), ts = talks(), wt = wits();
   const sum = l3.reduce((a, r) => [a[0] + r.picked, a[1] + r.offered], [0, 0]);
   return '<div class="stack">' + header('Level ' + P.level + ' of 5', 'Progress') +
-    (P.note ? card('Claude’s note', P.date ? nice(P.date) : '', `<div class="lesson">${esc(P.note)}</div>`) : '') +
+    reviewCard(P) +
     card('The ladder', 'Move up when three practices and one real conversation show it', '<div style="margin-top:8px">' + P.ladder.map((x, i) => {
       const n = i + 1, st = n < P.level ? 'done' : n === P.level ? 'now' : '';
       return `<div class="ak-row rung ${st}"><span class="n">${n}</span><div><div class="${st === 'now' ? 'ak-row-l' : ''}">${esc(n === P.level ? P.skill : x.skill)}${st ? `<span class="ak-tag ${st === 'done' ? 'good' : 'now'}">${st === 'done' ? 'Done' : 'Now'}</span>` : ''}</div><div class="ak-row-s">${esc(x.mark)}</div></div></div>`;
     }).join('') + `</div><div class="cap gap-top">${FINISH}</div>`) +
     card('Details picked up', l3.length ? `Last ${l3.length === 1 ? 'practice' : l3.length + ' practices'} at this level: ${sum[0]} of ${sum[1]}` : 'Each dot is a detail they offered. Green means you picked it up.',
       rs.length ? '<div style="margin-top:8px">' + listOf(rs, resultRow, 6) + '</div>' : '<div class="small gap-top">Your first practice will show here.</div>') +
+    card('Wit', witSum(), wt.length ? '<div style="margin-top:8px">' + listOf(wt, witRow, 5) + '</div>' : '<div class="small gap-top">Your first three lines will show here.</div>') +
     card('Real conversations', 'These count for more than practice', ts.length ? '<div style="margin-top:8px">' + listOf(ts, talkRow, 5) + '</div>' : '<div class="small gap-top">Log one on the Practise tab.</div>') + '</div>';
 }
 function planLine() {
@@ -669,34 +778,36 @@ function softRender() { const a = document.activeElement; if (a && /^(TEXTAREA|I
 
 /* ---------- actions ---------- */
 function start(e, el) {
-  const P = plan(), s = P.scenes[sceneIx(P)], text = buildPrompt(P, s);
-  UI.started = now().toISOString(); UI.scene = s.t; saveUI(); MSG = null; byHand = '';
+  const w = el.dataset.v === 'wit' ? 'wit' : 'paste', P = plan(), s = P.scenes[sceneIx(P)], text = w === 'wit' ? buildWit(P) : buildPrompt(P, s);
+  UI[w === 'wit' ? 'wstarted' : 'started'] = now().toISOString(); if (w === 'paste') UI.scene = s.t; if (!UI.box) UI.boxAt = w; saveUI(); MSG = null; byHand = '';
   if (copyNow(text)) { toast('Prompt copied'); setTimeout(render, 400); return true; }   /* the tapped link now opens Claude by itself */
   e.preventDefault();
-  const fail = () => { byHand = text; MSG = { at: 'paste', k: 'warn', t: 'The phone would not copy the prompt. Copy it from the box below.' }; render(); };
+  const fail = () => { byHand = text; UI.boxAt = w; MSG = { at: w, k: 'warn', t: 'The phone would not copy the prompt. Copy it from the box below.' }; render(); };
   if (!navigator.clipboard || !navigator.clipboard.writeText) { fail(); return false; }
   navigator.clipboard.writeText(text).then(() => { toast('Prompt copied'); render(); W.open(CLAUDE_URL, '_blank', 'noopener'); }, fail);
   return false;
 }
-function afterTake(x, text, fromBox) {
+function afterTake(x, text, fromBox, from) {
+  const w = x.kind === 'wit' ? 'wit' : x.kind && blockKind(text) ? 'paste' : from || at(); if (!UI.box || UI.box.trim() === text.trim()) UI.boxAt = w;
   const keep = () => { UI.box = fromBox || !UI.box || UI.box.trim() === text.trim() ? text : UI.box + '\n\n' + text; UI.boxOpen = true; };
-  if (x.state === 'saved') MSG = { k: 'good', t: 'Saved: ' + picked(x.r) + ' details picked up.' + (x.r.check === 'split' ? ' A sentence had an extra | in it, so check the parts in Progress.' : x.r.check ? ' Some sentences were missing.' : '') };
+  if (x.state === 'saved' && x.kind === 'wit') MSG = { k: 'good', t: (x.r.date === todayStr() ? 'Today is ticked: ' : 'Saved for ' + nice(x.r.date) + ': ') + tallyText(x.r.lines) + '.' + (x.r.check ? ' A sentence had an extra | in it, so check the parts in Progress.' : '') };
+  else if (x.state === 'saved') MSG = { k: 'good', t: 'Saved: ' + picked(x.r) + ' details picked up.' + (x.r.check === 'split' ? ' A sentence had an extra | in it, so check the parts in Progress.' : x.r.check ? ' Some sentences were missing.' : '') };
   else if (x.state === 'same') MSG = { t: 'Already saved.' };
-  else if (x.state === 'kept') MSG = { k: 'warn', t: 'Kept as text. The counts could not be read. You can fix it in Progress, or leave it for the weekly review.' };
+  else if (x.state === 'kept') MSG = { k: 'warn', t: 'Kept as text. The result could not be read. You can fix it in Progress, or leave it for the weekly review.' };
   else if (x.state === 'full') { keep(); MSG = { k: 'warn', t: 'This phone could not save it. The text is still in the box: copy it somewhere safe.' }; }
   else if (x.state === 'prompt') { keep(); MSG = { k: 'warn', t: 'That is the prompt, not the result. Copy Claude’s last message, then try again.' }; }
   else if (!text.trim()) { UI.boxOpen = true; MSG = { t: 'Nothing copied yet. Copy Claude’s result, or paste it below.' }; }
   else { keep(); MSG = { k: 'warn', t: 'No result found in that text. If it is your result, tap Save this and it is kept as it is.' }; }
-  if (['saved', 'same', 'kept'].includes(x.state)) { if (fromBox) { UI.box = ''; UI.fix = null; } UI.boxOpen = !!UI.box; if (x.state !== 'same') UI.scene = null; byHand = ''; }
-  MSG.at = 'paste'; saveUI(); render(); showMsg();
+  if (['saved', 'same', 'kept'].includes(x.state)) { if (fromBox) { UI.box = ''; UI.fix = null; } UI.boxOpen = !!UI.box; if (x.state !== 'same' && x.kind !== 'wit') UI.scene = null; byHand = ''; }
+  MSG.at = UI.box ? at() : w; saveUI(); render(); showMsg();
 }
-async function paste() {
+async function paste(w) {
   let text = null;
   try { text = await navigator.clipboard.readText(); } catch (e) {}
-  if (text === null) { UI.boxOpen = true; saveUI(); MSG = { at: 'paste', t: 'Paste the result into the box, then tap Save this.' }; render(); const b = $('#box'); if (b) b.focus(); return; }
-  if (text.trim() === buildPrompt(plan(), plan().scenes[sceneIx(plan())])) { MSG = { at: 'paste', k: 'warn', t: 'That is still the prompt. Copy Claude’s last message, then try again.' }; render(); showMsg(); return; }
+  if (text === null) { UI.boxOpen = true; if (!UI.box) UI.boxAt = w; saveUI(); MSG = { at: at(), t: 'Paste the result into the box, then tap Save this.' }; render(); const b = $('#box'); if (b) b.focus(); return; }
+  if ([buildPrompt(plan(), plan().scenes[sceneIx(plan())]), buildWit(plan())].includes(text.trim())) { MSG = { at: w, k: 'warn', t: 'That is still the prompt. Copy Claude’s last message, then try again.' }; render(); showMsg(); return; }
   UI.fix = null;
-  afterTake(takeResult(text, false), text, false);
+  afterTake(takeResult(text, false, w), text, false, w);
 }
 function logTalk() {
   const said = str(UI.said).trim(), asked = str(UI.asked).trim();
@@ -849,11 +960,11 @@ function wire() {
     if (a !== 'remove') armed = null;
     if (t.dataset.tab) { tab = t.dataset.tab; MSG = null; render(); W.scrollTo(0, 0); return; }
     if (a === 'start') return start(e, t);
-    if (a === 'paste') return paste();
+    if (a === 'paste') return paste(v);
     if (a === 'scene') { UI.scene = plan().scenes[+v].t; saveUI(); return render(); }
-    if (a === 'boxsave') return afterTake(takeResult(str(UI.box), true), str(UI.box), true);
+    if (a === 'boxsave') return afterTake(takeResult(str(UI.box), true, at()), str(UI.box), true, at());
     if (a === 'boxclear') { UI.box = ''; UI.boxOpen = false; UI.fix = null; MSG = null; saveUI(); return render(); }
-    if (a === 'fix') { UI.box = D.results[v].raw || ''; UI.boxOpen = true; UI.fix = v; saveUI(); tab = 'practise'; MSG = { at: 'paste', t: 'Correct the text, then tap Save this.' }; render(); $('#box').scrollIntoView({ block: 'center' }); return; }
+    if (a === 'fix') { UI.box = D[kindOf(v)][v].raw || ''; UI.boxOpen = true; UI.boxAt = v[0] === 'w' ? 'wit' : 'paste'; UI.fix = v; saveUI(); tab = 'practise'; MSG = { at: at(), t: 'Correct the text, then tap Save this.' }; render(); $('#box').scrollIntoView({ block: 'center' }); return; }
     if (a === 'how') { UI.how = UI.how === v ? null : v; saveUI(); return render(); }
     if (a === 'talk') return logTalk();
     if (a === 'remove') { if (armed !== v) { armed = v; t.textContent = 'Tap again to remove'; return; } armed = null; remove(v); render(); toast('Removed'); return; }
@@ -871,7 +982,7 @@ function wire() {
   });
 }
 
-W.CC = { get D() { return D; }, set D(v) { D = v; }, get UI() { return UI; }, blank, load, save, parseResult, readCount, readDate, takeResult, mergeInto, mergeIn, remove, put, results, talks, inWeek,
+W.CC = { get D() { return D; }, set D(v) { D = v; }, get UI() { return UI; }, blank, load, save, parseResult, parseWit, blockKind, buildWit, wits, readCount, readDate, takeResult, mergeInto, mergeIn, remove, put, results, talks, inWeek,
   cleanPlan, plan, DEFAULT_PLAN, buildPrompt, sceneIx, todoObj, backupObj, isAppRepo, repoName, ghPush, planFetch, ghMsg: () => ghMsg, setNow: (d) => { NOW = d; }, BUILD,
   views: { practise: viewPractise, progress: viewProgress, more: viewMore } };
 if (!W.__TEST__) {

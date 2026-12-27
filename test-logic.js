@@ -110,6 +110,35 @@ const priv = A.C.cleanPlan({ v: 1, level: 2, date: '2026-12-27', prompt: 'Just t
 const p2 = A.C.buildPrompt(priv, priv.scenes[0]); ok(p2.startsWith('Just talk.') && p2.includes('- Note one') && p2.includes('THE SCENE: Bus stop. At a bus stop.') && p2.includes('CC1 | 2026-12-24 | Bus stop | 2 |'), 'a plan can replace the prompt; scene and block are still added');
 eq(A.C.cleanPlan({ v: 1, level: 1, notes: ['$& and $1'] }) && A.C.buildPrompt(A.C.cleanPlan({ v: 1, level: 1, notes: ['$& and $1'] }), plan0.scenes[0]).includes('- $& and $1'), true, 'special signs in a note stay as they are');
 
+/* ---------- the daily three lines ---------- */
+const WG = 'CW1 | 2026-12-23 | laugh | My bus was late again | It is on island time. Did you make it? | smile | I bought a plant | Give it a week. What is its name? | flat | My phone died | Sorry for its loss | Say it as a fact';
+const Q = (s) => A.C.parseWit(s, T), vs = (x) => x.lines.map((l) => l.v), wpick = (x) => [x.ok, x.date, x.lines, x.fix];
+const WW = [true, '2026-12-23', [{ v: 'laugh', they: 'My bus was late again', me: 'It is on island time. Did you make it?' }, { v: 'smile', they: 'I bought a plant', me: 'Give it a week. What is its name?' }, { v: 'flat', they: 'My phone died', me: 'Sorry for its loss' }], 'Say it as a fact'];
+const wsame = { clean: WG, 'text around it': 'Good session.\n\n' + WG + '\n\nSee you.', 'code fence': '```\n' + WG + '\n```\nDone', 'fields on their own lines': WG.split(' | ').join(' |\n'), 'pipes at line starts': WG.split(' | ').join('\n| '), 'table pipes': '| ' + WG + ' |\n\nBye', 'full-width pipes': WG.replace(/\|/g, '｜'), 'escaped pipes': WG.replace(/\|/g, '\\|'), 'bold verdicts': WG.replace('| laugh |', '| **Laugh** |'), 'labelled verdicts': WG.replace('| smile |', '| verdict 2: smile |'), 'lower case tag': WG.replace('CW1', 'cw 1') };
+Object.keys(wsame).forEach((k) => { const x = Q(wsame[k]); eq(wpick(x), WW, 'three lines: ' + k); eq(x.check, '', k + ' needs no check'); });
+let wx = Q(WG.replace('island time.', 'island | time.')); eq([wx.ok, vs(wx), wx.lines[0].me, wx.check], [true, ['laugh', 'smile', 'flat'], 'It is on island | time. Did you make it?', 'split'], 'a stray pipe never shifts a verdict, and it says check');
+wx = Q(WG.replace('Sorry for its loss', 'Sorry | for its loss')); eq([wx.lines[2].me, wx.fix, wx.check], ['Sorry | for its loss', 'Say it as a fact', 'split'], 'a stray pipe in the last line');
+wx = Q(WG.replace(' | Say it as a fact', '')); eq([wx.ok, wx.fix, wx.lines[2].me], [true, '', 'Sorry for its loss'], 'no fix given: the lines still count');
+const wbad = { 'two lines only': WG.split(' | ').slice(0, 8).join(' | '), 'an unknown verdict': WG.replace('| smile |', '| great |'), 'a verdict missing': WG.replace('| smile |', '|'), 'an empty answer': WG.replace('Sorry for its loss', ' ') };
+Object.keys(wbad).forEach((k) => eq([Q(wbad[k]).ok, Q(wbad[k]).why], [false, 'broken'], 'three lines refused: ' + k));
+const wp = A.C.buildWit(plan0); eq([Q(wp).why, A.C.blockKind(wp), A.C.blockKind(prompt), A.C.blockKind('hi')], ['prompt', 'wit', 'results', null], 'each prompt is recognised, not read as a result');
+ok(!/\{\{|undefined|null|\$\{/.test(wp) && !/ALREADY USED/.test(wp), 'no leftovers in the three-lines prompt'); eq(wpick(Q(wp + '\n\n' + WG)), WW, 'the whole chat copied: the three lines are found');
+eq([A.C.blockKind(GOOD + '\n' + WG), A.C.blockKind(WG + '\n' + GOOD)], ['wit', 'results'], 'both in one text: the later one');
+{ const b = phone(); let y = b.C.takeResult(WG.replace('2026-12-23', T), false); eq([y.state, y.kind, b.C.wits().length, b.C.results().length], ['saved', 'wit', 1, 0], 'saved as three lines, never as a practice');
+  ok(b.C.views.practise().includes('Done today') && b.C.views.practise().includes('This week: 0 of 2'), 'ticks today and leaves the practice count alone'); eq(b.C.todoObj().todo.items.length, 1, 'todo.json keeps its shape'); eq(b.C.todoObj().todo.week.n, 0, 'and its count');
+  eq(b.C.takeResult(WG.replace('2026-12-23', T), false).state, 'same', 'pasted twice is one'); ok(b.C.buildWit(b.C.plan()).includes('- I bought a plant'), 'used lines are not asked again');
+  y = b.C.takeResult(wbad['two lines only'], false); eq([y.state, y.kind, b.C.wits().length], ['kept', 'wit', 2], 'a broken block is kept'); b.C.UI.fix = y.id; y = b.C.takeResult(WG, true, 'wit'); eq([y.state, b.C.wits().length], ['saved', 2], 'and can be fixed');
+  eq([b.C.takeResult('my three lines, no block', true, 'wit').kind, b.C.takeResult('my practice, no block', true).kind], ['wit', 'results'], 'text without a block goes where it was pasted');
+  ok(/Last 6 lines: 2 laughs, 2 smiles, 2 flat/.test(b.C.views.progress()), 'the tally'); b.C.load(); eq(b.C.wits().length, 3, 'still there after a restart');
+  b.C.setNow('2026-12-25T00:30:00'); ok(!b.C.views.practise().includes('Done today'), 'a new day is not ticked');
+  const c = phone(); c.C.mergeIn(b.C.backupObj()); eq(c.C.wits().length, 3, 'restored from a backup'); const gone = c.C.wits()[0].id; c.C.remove(gone); b.C.mergeIn(c.C.backupObj()); eq(b.C.wits().length, 2, 'a removal travels');
+  const old = JSON.parse(JSON.stringify(b.C.backupObj())); delete old.wit; b.C.mergeIn(old); eq(b.C.wits().length, 2, 'a backup from before this feature removes nothing');
+  b.C.takeResult('CW1 | 2026-12-23 | laugh | <img src=x> | <b>x</b> | smile | a | b | flat | c | d | <script>', false); ok(!/<img|<b>x|<script/.test(b.C.views.progress()), 'pasted text is escaped'); }
+{ const b = phone(), rv = { v: 1, level: 1, note: 'Old note.', wit: { focus: 'One picture', notes: ['Note W'] }, review: { date: '2026-12-27', talk: { trend: 'early', how: 'One talk.', good: ['Asks back'], gap: ['Moves on <b>'], next: 'Voice' }, wit: { trend: 'up', good: 'Fast' } } };
+  b.store.cc_plan = JSON.stringify(rv); const v = b.C.views.progress(); ok(['How you’re doing', 'Too early to say', 'Improving', 'Asks back', 'Next:'].every((k) => v.includes(k)) && !v.includes('Old note.') && !v.includes('on <b>'), 'the review shows, escaped, in place of the note');
+  ok(b.C.views.practise().includes('Working on: One picture') && b.C.buildWit(b.C.plan()).includes('- Note W') && !b.C.buildPrompt(b.C.plan(), b.C.plan().scenes[0]).includes('Note W'), 'the wit focus and notes reach only the three-lines prompt');
+  [null, 'x', {}, { talk: { trend: 'great' } }].forEach((x) => eq(b.C.cleanPlan({ v: 1, level: 1, review: x }).review, null, 'an unusable review is ignored, the plan stays')); }
+
 /* ---------- plan.json ---------- */
 [null, [], {}, { v: 2, level: 1 }, { v: 1, level: 9 }, { v: 1, level: '1' }, 'x'].forEach((x) => eq(A.C.cleanPlan(x), null, 'bad plan refused ' + JSON.stringify(x)));
 const bare = A.C.cleanPlan({ v: 1, level: 3 }); eq([bare.skill, bare.scenes.length, bare.ladder.length], ['Notice the feeling under the facts', 3, 5], 'a bare plan fills in');
